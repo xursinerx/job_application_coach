@@ -15,7 +15,7 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-Copy `job_coach/.env.example` to `job_coach/.env` and add your Gemini API key ([get one here](https://aistudio.google.com/apikey)).
+Copy `job_coach/.env.example` to `job_coach/.env` and fill in your Lehmus AI API key and model id. The agents use the University of Oulu's Lehmus AI server through ADK's LiteLLM adapter, so you must be on the University network or VPN.
 
 ## Run
 
