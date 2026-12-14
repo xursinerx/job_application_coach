@@ -1,0 +1,56 @@
+{
+  "cv_profile": {
+    "name": "Aino Virtanen",
+    "skills": [
+      "Python", "SQL", "PostgreSQL", "pandas", "scikit-learn", "PyTorch",
+      "Docker", "Git", "REST APIs", "FastAPI", "Linux", "JS", "Data visualisation",
+      "Teamwork", "Finnish", "English"
+    ],
+    "experience": [
+      {
+        "role": "Data Engineering Intern",
+        "company": "Nordic Grid Analytics Oy",
+        "years": 0.5,
+        "highlights": [
+          "Built a Python ETL pipeline that loads 2M smart-meter readings a day into PostgreSQL",
+          "Cut a nightly report job from 40 to 6 minutes by rewriting pandas loops as SQL window functions",
+          "Wrote pytest suites for the ingestion code (85% coverage)"
+        ]
+      },
+      {
+        "role": "Teaching Assistant, Introduction to Programming",
+        "company": "University of Oulu",
+        "years": 1,
+        "highlights": [
+          "Ran weekly Python exercise sessions for about 60 first-year students",
+          "Automated grading of exercises with a small FastAPI service in Docker"
+        ]
+      }
+    ],
+    "education": [
+      "MSc Computer Science and Engineering (in progress, expected 2027), University of Oulu",
+      "BSc Computer Science, University of Oulu, 2025"
+    ],
+    "projects": [
+      "Course-feedback classifier: fine-tuned a small transformer in PyTorch to tag student feedback by topic (F1 0.87)",
+      "Bike-share demand forecast: scikit-learn gradient boosting model served through a FastAPI endpoint"
+    ]
+  },
+  "job_requirements": {
+    "title": "Junior Machine Learning Engineer",
+    "company": "Arctic Insight Ltd",
+    "seniority": "Junior (0-2 years)",
+    "must_have": [
+      "Python", "Machine learning", "SQL", "Docker", "Git", "REST APIs", "Cloud platforms (AWS or GCP)"
+    ],
+    "nice_to_have": [
+      "PyTorch", "Kubernetes", "MLOps", "CI/CD", "Airflow", "Finnish"
+    ],
+    "responsibilities": [
+      "Build and deploy ML models for customer energy-usage forecasting",
+      "Maintain data pipelines that feed model training",
+      "Expose models through internal REST APIs",
+      "Work with product and data teams to turn requirements into model features"
+    ]
+  }
+}
