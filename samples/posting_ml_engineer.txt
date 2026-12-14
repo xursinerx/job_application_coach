@@ -1,0 +1,36 @@
+Machine Learning Engineer (Junior) - Brightleaf Health (fictional company)
+Location: Helsinki, hybrid (2 days a week in office)
+Employment: Full-time, permanent
+
+About us
+Brightleaf Health builds software that helps clinics predict patient no-shows and
+plan their schedules. Our team of 60 people ships ML models to over 300 clinics.
+
+What you will do
+- Build, train and evaluate machine learning models for appointment forecasting.
+- Turn notebooks into production-ready Python services.
+- Deploy models with Docker and Kubernetes on Google Cloud.
+- Monitor model performance and data drift in production.
+- Work with product managers and clinicians to define success metrics.
+
+Must have
+- Degree in computer science, data science or a related field.
+- Strong Python and solid SQL.
+- Experience with scikit-learn or another ML library.
+- Experience with Git and Docker.
+- Good written and spoken English.
+
+Nice to have
+- Kubernetes.
+- MLOps tools such as MLflow or Vertex AI.
+- Experience with time-series forecasting.
+- Experience with healthcare data or privacy rules (GDPR).
+- Finnish language skills.
+
+We offer
+- Mentoring from senior ML engineers.
+- Training budget of 1,500 EUR per year.
+- Flexible hours.
+
+How to apply
+Send your CV and a short cover letter explaining why you want to work on healthcare ML.

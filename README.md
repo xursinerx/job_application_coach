@@ -1,0 +1,47 @@
+# Job Application Coach
+
+A multi-agent system built with [Google ADK](https://google.github.io/adk-docs/). Give it a CV and a job posting, and it returns a match report, a tailored cover letter and likely interview questions.
+
+## Setup
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/xursinerx/job_application_coach.git
+cd job_application_coach
+python -m venv .venv
+.venv\Scripts\activate          # Windows
+# source .venv/bin/activate     # macOS / Linux
+pip install -r requirements.txt
+```
+
+Copy `job_coach/.env.example` to `job_coach/.env` and add your Gemini API key ([get one here](https://aistudio.google.com/apikey)).
+
+## Run
+
+From the repo root:
+
+```bash
+adk web          # browser UI at http://localhost:8000, pick "job_coach"
+adk run job_coach   # terminal chat
+```
+
+Example message: `Analyse my CV samples/private/my_cv.pdf against samples/posting_ml_engineer.txt`
+
+## Test
+
+```bash
+pytest
+```
+
+## Layout
+
+```
+job_coach/
+  agent.py      # defines root_agent (loaded by adk)
+  config.py     # model name and settings
+  agents/       # one file per agent
+  tools/        # function tools the agents call
+samples/        # example postings; put real CVs in samples/private/ (git-ignored)
+output/         # generated reports (git-ignored)
+```

@@ -1,0 +1,27 @@
+Data Analyst - Lumen Mobility (fictional company)
+Location: Espoo, on-site
+Employment: Full-time
+
+The role
+Lumen Mobility runs e-scooter and bike fleets in six Nordic cities. As a Data
+Analyst you will help operations teams decide where to place vehicles and when
+to service them.
+
+Responsibilities
+- Build and maintain dashboards in Looker or Power BI.
+- Write SQL to answer questions from operations and finance.
+- Analyse trip and maintenance data to find cost savings.
+- Present insights to city managers every week.
+
+Requirements
+- 1+ years of experience in a data analyst role.
+- Advanced SQL.
+- Experience with a BI tool (Looker, Power BI or Tableau).
+- Python or R for analysis.
+- Clear communication with non-technical people.
+
+Nice to have
+- Experience with geospatial data (PostGIS, GeoPandas).
+- dbt.
+- Interest in urban mobility.
+- Swedish or Finnish.
