@@ -1,0 +1,84 @@
+"""Callbacks that clean up agent output in state before the next agent reads it."""
+
+import json
+import logging
+import re
+
+from google.adk.agents.callback_context import CallbackContext
+
+logger = logging.getLogger(__name__)
+
+FENCE = re.compile(r"^\s*```[a-zA-Z]*\s*\n?|\n?\s*```\s*$")
+
+
+def strip_code_fences(text: str) -> str:
+    return FENCE.sub("", text or "").strip()
+
+
+def extract_json_object(text: str) -> dict | None:
+    text = strip_code_fences(text)
+    try:
+        value = json.loads(text)
+        return value if isinstance(value, dict) else None
+    except (json.JSONDecodeError, TypeError):
+        pass
+    # the model sometimes adds a sentence before or after the JSON
+    start, end = text.find("{"), text.rfind("}")
+    if start == -1 or end <= start:
+        return None
+    try:
+        value = json.loads(text[start : end + 1])
+        return value if isinstance(value, dict) else None
+    except json.JSONDecodeError:
+        return None
+
+
+def to_score(value) -> int | None:
+    try:
+        return max(0, min(100, round(float(value))))
+    except (TypeError, ValueError):
+        return None
+
+
+def normalise_gap_report(raw: str) -> tuple[str, bool]:
+    """Returns the cleaned gap report and whether it was valid JSON."""
+    report = extract_json_object(raw)
+    if report is None:
+        return strip_code_fences(raw), False
+
+    score = to_score(report.get("fit_score"))
+    if score is None:
+        score = to_score(report.get("base_fit_score"))
+    report["fit_score"] = score if score is not None else 0
+    for key in ("matched", "missing", "recommendations", "strengths"):
+        if not isinstance(report.get(key), list):
+            report[key] = []
+    return json.dumps(report, indent=2, ensure_ascii=False), True
+
+
+def clean_gap_report(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    cleaned, valid = normalise_gap_report(str(state.get("gap_report") or ""))
+    if not valid:
+        logger.warning("gap_analyst did not return valid JSON")
+    state["gap_report"] = cleaned
+
+
+def clean_cover_letter(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    state["cover_letter"] = strip_code_fences(str(state.get("cover_letter") or ""))
+
+
+def count_letter_words(callback_context: CallbackContext) -> None:
+    # the model is bad at counting words, so give the critic the real count
+    state = callback_context.state
+    state["letter_word_count"] = len(str(state.get("cover_letter") or "").split())
+
+
+def finalise_critic_feedback(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    if state.get("letter_approved"):
+        # the critic sometimes writes its scores in the same turn as the tool call
+        state["critic_feedback"] = "APPROVED"
+    else:
+        state["critic_feedback"] = strip_code_fences(str(state.get("critic_feedback") or ""))
