@@ -1,13 +1,16 @@
 """Tool: read a CV file (PDF, DOCX or TXT) and return its text."""
 
+import re
 from pathlib import Path
 
+import pymupdf
 from docx import Document
-from pypdf import PdfReader
 
 from ..config import MAX_CV_CHARS, PROJECT_ROOT, SAMPLES_DIR
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
+
+LETTER_SPACED = re.compile(r"(?<!\S)((?:\S ){2,}\S)(?!\S)")
 
 
 def _resolve(file_path: str) -> Path | None:
@@ -20,9 +23,56 @@ def _resolve(file_path: str) -> Path | None:
     return None
 
 
+def _page_lines(page) -> list[tuple[float, float, float, str]]:
+    """Every text line on the page as (x0, y0, x1, text)."""
+    lines = []
+    for block in page.get_text("dict")["blocks"]:
+        for line in block.get("lines", []):
+            text = "".join(span["text"] for span in line["spans"]).strip()
+            if text:
+                x0, y0, x1, _ = line["bbox"]
+                lines.append((x0, y0, x1, text))
+    return lines
+
+
+def _column_split(lines, page_width: float) -> float | None:
+    """Return the x of the gap between two columns, or None for a one-column page.
+
+    Picks the x in the middle half of the page that the fewest lines cross.
+    It counts as a column gap only if almost no lines cross it and both
+    sides hold a few lines.
+    """
+    best_x, best_crossings = None, len(lines)
+    for x in range(int(page_width * 0.25), int(page_width * 0.75), 2):
+        crossings = sum(1 for x0, _, x1, _ in lines if x0 < x < x1)
+        if crossings < best_crossings:
+            best_x, best_crossings = x, crossings
+    if best_x is None or best_crossings > len(lines) * 0.1:
+        return None
+    left = sum(1 for x0, *_ in lines if x0 < best_x)
+    if min(left, len(lines) - left) < 3:
+        return None
+    return best_x
+
+
 def _extract_pdf(path: Path) -> str:
-    reader = PdfReader(str(path))
-    return "\n".join(page.extract_text() or "" for page in reader.pages)
+    """Read a PDF column by column, so two-column CV layouts keep their order."""
+    pages = []
+    with pymupdf.open(path) as doc:
+        for page in doc:
+            lines = _page_lines(page)
+            split = _column_split(lines, page.rect.width)
+            columns = [lines] if split is None else [
+                [line for line in lines if line[0] < split],
+                [line for line in lines if line[0] >= split],
+            ]
+            parts = []
+            for column in columns:
+                column.sort(key=lambda line: (round(line[1]), line[0]))
+                parts.append("\n".join(line[3] for line in column))
+            pages.append("\n\n".join(parts))
+    text = "\n\n".join(pages)
+    return LETTER_SPACED.sub(lambda m: m.group(1).replace(" ", ""), text)
 
 
 def _extract_docx(path: Path) -> str:
@@ -66,7 +116,7 @@ def read_cv(file_path: str) -> dict:
             text = _extract_docx(path)
         else:
             text = path.read_text(encoding="utf-8", errors="replace")
-    except Exception as exc:  # a corrupt file must not crash the agent run
+    except Exception as exc:
         return {"status": "error", "error_message": f"Could not read {path.name}: {exc}"}
 
     text = "\n".join(line.rstrip() for line in text.splitlines()).strip()
