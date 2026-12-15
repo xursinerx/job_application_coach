@@ -73,10 +73,23 @@ def normalise_json_state(raw: str, list_fields: tuple[str, ...]) -> tuple[str, b
     data = extract_json_object(raw)
     if data is None:
         return strip_code_fences(raw), False
+    if "error" in data:
+        return json.dumps({"error": str(data["error"])}, ensure_ascii=False), True
     for key in list_fields:
         if not isinstance(data.get(key), list):
             data[key] = []
     return json.dumps(data, indent=2, ensure_ascii=False), True
+
+
+def merge_languages_into_skills(profile_json: str) -> str:
+    profile = extract_json_object(profile_json)
+    if profile is None or "error" in profile:
+        return profile_json
+    skills = [str(s) for s in profile["skills"]]
+    known = {s.lower() for s in skills}
+    skills += [str(lang) for lang in profile["languages"] if str(lang).lower() not in known]
+    profile["skills"] = skills
+    return json.dumps(profile, indent=2, ensure_ascii=False)
 
 
 def clean_cv_profile(callback_context: CallbackContext) -> None:
@@ -84,7 +97,7 @@ def clean_cv_profile(callback_context: CallbackContext) -> None:
     cleaned, valid = normalise_json_state(str(state.get("cv_profile") or ""), CV_PROFILE_LISTS)
     if not valid:
         logger.warning("cv_parser did not return valid JSON")
-    state["cv_profile"] = cleaned
+    state["cv_profile"] = merge_languages_into_skills(cleaned) if valid else cleaned
 
 
 def clean_job_requirements(callback_context: CallbackContext) -> None:

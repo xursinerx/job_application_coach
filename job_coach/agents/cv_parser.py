@@ -11,7 +11,7 @@ from .output_cleanup import clean_cv_profile
 
 INSTRUCTION = """You parse CVs. The user's message names a CV and a job posting; handle only the CV.
 
-Call read_cv once with the CV's path or file name as the user wrote it.
+Get the CV: file path or name -> call read_cv once with it as the user wrote it; pasted CV text -> use it, no tool.
 
 Write values in English, job titles included (translate if needed, keep names of people, companies
 and schools as written). Use only facts from the CV; leave a field empty if the CV doesn't mention it.
@@ -27,7 +27,7 @@ Reply with JSON only, no code fences:
  "education": ["<degree, school, start-end (N years)> or <degree, school, start-ongoing (N years)>"],
  "projects": []}
 
-If read_cv returns an error, reply {"error": "<error_message>"}.
+If read_cv returns an error or there is no CV, reply {"error": "<what went wrong>"}.
 """
 
 
