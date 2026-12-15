@@ -98,9 +98,30 @@ def read_cv(file_path: str) -> dict:
         A dict with "status" ("success" or "error"). On success it also has
         "file_name", "text" and "truncated"; on error, "error_message".
     """
+    return _read_document(file_path, "CV")
+
+
+def read_job_posting_file(file_path: str) -> dict:
+    """Reads a job posting saved as a file and returns its plain text.
+
+    Use this when the user gives a path or file name of a job posting
+    (not a URL). Supported formats: .pdf, .docx, .txt, .md. A bare file
+    name is also looked up in the project's samples/ folder.
+
+    Args:
+        file_path: Absolute or relative path to the posting file, or a file name in samples/.
+
+    Returns:
+        A dict with "status" ("success" or "error"). On success it also has
+        "file_name", "text" and "truncated"; on error, "error_message".
+    """
+    return _read_document(file_path, "Job posting")
+
+
+def _read_document(file_path: str, kind: str) -> dict:
     path = _resolve(file_path)
     if path is None:
-        return {"status": "error", "error_message": f"CV file not found: {file_path}"}
+        return {"status": "error", "error_message": f"{kind} file not found: {file_path}"}
 
     extension = path.suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
