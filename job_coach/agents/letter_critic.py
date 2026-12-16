@@ -37,7 +37,9 @@ c. Any fact, number, employer, tool or domain that is not in the profile,
    appear as recommendations in the gap report.
 d. Claiming a skill the gap report lists as missing.
 e. Fewer than two of the job's responsibilities or must-have skills tied to
-   concrete evidence from the profile.
+   concrete evidence from the profile, when the profile has that evidence.
+   If the profile simply does not have the skills, that is a gap in the
+   candidate, not a problem with the letter: do not flag it.
 f. Word count outside {LETTER_MIN_WORDS}-{LETTER_MAX_WORDS}, or a missing greeting, call to
    action or signature with the candidate's name.
 
