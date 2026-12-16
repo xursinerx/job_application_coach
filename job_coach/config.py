@@ -19,6 +19,7 @@ MODEL = LiteLlm(
     model=f"openai/{MODEL_ID}",
     api_base=os.getenv("LEHMUS_API_BASE", "https://api.lehmus-ai.oulu.fi/v1"),
     api_key=os.getenv("LEHMUS_API_KEY"),
+    num_retries=2,
 )
 
 SAMPLES_DIR = PROJECT_ROOT / "samples"

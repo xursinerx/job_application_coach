@@ -6,7 +6,7 @@ from pathlib import Path
 import pymupdf
 from docx import Document
 
-from ..config import MAX_CV_CHARS, PROJECT_ROOT, SAMPLES_DIR
+from ..config import MAX_CV_CHARS, MAX_POSTING_CHARS, PROJECT_ROOT, SAMPLES_DIR
 
 SUPPORTED_EXTENSIONS = {".pdf", ".docx", ".txt", ".md"}
 
@@ -98,9 +98,30 @@ def read_cv(file_path: str) -> dict:
         A dict with "status" ("success" or "error"). On success it also has
         "file_name", "text" and "truncated"; on error, "error_message".
     """
+    return _read_document(file_path, "CV", MAX_CV_CHARS)
+
+
+def read_job_posting_file(file_path: str) -> dict:
+    """Reads a job posting saved as a file and returns its plain text.
+
+    Use this when the user gives a path or file name of a job posting
+    (not a URL). Supported formats: .pdf, .docx, .txt, .md. A bare file
+    name is also looked up in the project's samples/ folder.
+
+    Args:
+        file_path: Absolute or relative path to the posting file, or a file name in samples/.
+
+    Returns:
+        A dict with "status" ("success" or "error"). On success it also has
+        "file_name", "text" and "truncated"; on error, "error_message".
+    """
+    return _read_document(file_path, "Job posting", MAX_POSTING_CHARS)
+
+
+def _read_document(file_path: str, kind: str, max_chars: int) -> dict:
     path = _resolve(file_path)
     if path is None:
-        return {"status": "error", "error_message": f"CV file not found: {file_path}"}
+        return {"status": "error", "error_message": f"{kind} file not found: {file_path}"}
 
     extension = path.suffix.lower()
     if extension not in SUPPORTED_EXTENSIONS:
@@ -126,10 +147,10 @@ def read_cv(file_path: str) -> dict:
             "error_message": f"No text found in {path.name}. It may be a scanned image; try a DOCX or TXT version.",
         }
 
-    truncated = len(text) > MAX_CV_CHARS
+    truncated = len(text) > max_chars
     return {
         "status": "success",
         "file_name": path.name,
-        "text": text[:MAX_CV_CHARS],
+        "text": text[:max_chars],
         "truncated": truncated,
     }

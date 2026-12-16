@@ -4,6 +4,7 @@ from google.adk.agents import LlmAgent
 
 from ..config import MODEL
 from ..tools.matching import compute_skill_overlap
+from .intake_stage import stop_if_intake_failed
 from .output_cleanup import clean_gap_report
 
 INSTRUCTION = """You are a career coach's gap analyst. Compare a candidate with one job.
@@ -54,5 +55,6 @@ def build_gap_analyst() -> LlmAgent:
         tools=[compute_skill_overlap],
         output_key="gap_report",
         include_contents="none",
+        before_agent_callback=stop_if_intake_failed,
         after_agent_callback=clean_gap_report,
     )

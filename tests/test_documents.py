@@ -1,7 +1,7 @@
 import pymupdf
 from docx import Document
 
-from job_coach.tools import read_cv
+from job_coach.tools import read_cv, read_job_posting_file
 
 
 def make_pdf(path, lines):
@@ -79,6 +79,16 @@ def test_long_cv_is_truncated(tmp_path, monkeypatch):
     cv = tmp_path / "cv.txt"
     cv.write_text("x" * 500, encoding="utf-8")
     result = read_cv(str(cv))
+    assert len(result["text"]) == 100
+    assert result["truncated"] is True
+
+
+def test_posting_file_uses_posting_limit(tmp_path, monkeypatch):
+    monkeypatch.setattr("job_coach.tools.documents.MAX_CV_CHARS", 10)
+    monkeypatch.setattr("job_coach.tools.documents.MAX_POSTING_CHARS", 100)
+    posting = tmp_path / "posting.txt"
+    posting.write_text("x" * 500, encoding="utf-8")
+    result = read_job_posting_file(str(posting))
     assert len(result["text"]) == 100
     assert result["truncated"] is True
 

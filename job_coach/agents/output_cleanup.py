@@ -64,6 +64,50 @@ def clean_gap_report(callback_context: CallbackContext) -> None:
     state["gap_report"] = cleaned
 
 
+CV_PROFILE_LISTS = ("skills", "experience", "education", "projects", "languages")
+JOB_REQUIREMENT_LISTS = ("must_have", "nice_to_have", "responsibilities")
+
+
+def normalise_json_state(raw: str, list_fields: tuple[str, ...]) -> tuple[str, bool]:
+    """Returns the cleaned JSON text and whether it was valid JSON."""
+    data = extract_json_object(raw)
+    if data is None:
+        return strip_code_fences(raw), False
+    if "error" in data:
+        return json.dumps({"error": str(data["error"])}, ensure_ascii=False), True
+    for key in list_fields:
+        if not isinstance(data.get(key), list):
+            data[key] = []
+    return json.dumps(data, indent=2, ensure_ascii=False), True
+
+
+def merge_languages_into_skills(profile_json: str) -> str:
+    profile = extract_json_object(profile_json)
+    if profile is None or "error" in profile:
+        return profile_json
+    skills = [str(s) for s in profile["skills"]]
+    known = {s.lower() for s in skills}
+    skills += [str(lang) for lang in profile["languages"] if str(lang).lower() not in known]
+    profile["skills"] = skills
+    return json.dumps(profile, indent=2, ensure_ascii=False)
+
+
+def clean_cv_profile(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    cleaned, valid = normalise_json_state(str(state.get("cv_profile") or ""), CV_PROFILE_LISTS)
+    if not valid:
+        logger.warning("cv_parser did not return valid JSON")
+    state["cv_profile"] = merge_languages_into_skills(cleaned) if valid else cleaned
+
+
+def clean_job_requirements(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    cleaned, valid = normalise_json_state(str(state.get("job_requirements") or ""), JOB_REQUIREMENT_LISTS)
+    if not valid:
+        logger.warning("job_analyzer did not return valid JSON")
+    state["job_requirements"] = cleaned
+
+
 def clean_cover_letter(callback_context: CallbackContext) -> None:
     state = callback_context.state
     state["cover_letter"] = strip_code_fences(str(state.get("cover_letter") or ""))
