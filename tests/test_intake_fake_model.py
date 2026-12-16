@@ -15,9 +15,12 @@ from google.adk.models.llm_response import LlmResponse
 from google.adk.runners import InMemoryRunner
 from google.genai import types
 
-from job_coach.agents import cv_parser, gap_analyst, job_analyzer
+from job_coach.agents import cv_parser, gap_analyst, job_analyzer, letter_critic, letter_writer
 from job_coach.agents.gap_analyst import build_gap_analyst
 from job_coach.agents.intake_stage import build_intake_stage
+from job_coach.agents.writing_stage import build_writing_stage
+
+FAKE_MODEL_MODULES = (cv_parser, job_analyzer, gap_analyst, letter_writer, letter_critic)
 
 PROFILE = (
     '```json\nHere is the profile: {"name": "Jane Doe", "skills": ["Python"], '
@@ -52,6 +55,7 @@ class ScriptedLlm(BaseLlm):
     tool_results: dict = {}
     instructions_seen: dict = {}
     gap_analyst_calls: int = 0
+    letter_writer_calls: int = 0
 
     async def generate_content_async(
         self, llm_request: LlmRequest, stream: bool = False
@@ -78,16 +82,23 @@ class ScriptedLlm(BaseLlm):
         elif "gap analyst" in system:
             self.gap_analyst_calls += 1
             yield _text('{"fit_score": 50}')
+        elif "write tailored cover letters" in system:
+            self.letter_writer_calls += 1
+            yield _text("Dear hiring team, ...")
+        elif "reviewing a cover letter" in system:
+            yield _text("APPROVED") if result is not None else _call("approve_letter", {})
         else:
             raise AssertionError(f"Unexpected agent instruction: {system[:80]!r}")
 
 
 def _pipeline():
-    return SequentialAgent(name="intake_then_gap", sub_agents=[build_intake_stage(), build_gap_analyst()])
+    return SequentialAgent(
+        name="pipeline", sub_agents=[build_intake_stage(), build_gap_analyst(), build_writing_stage()]
+    )
 
 
 def _run(fake: ScriptedLlm, build=build_intake_stage, runs: int = 1) -> dict:
-    for module in (cv_parser, job_analyzer, gap_analyst):
+    for module in FAKE_MODEL_MODULES:
         module.MODEL = fake
     root = build()
 
@@ -109,7 +120,7 @@ def _run(fake: ScriptedLlm, build=build_intake_stage, runs: int = 1) -> dict:
 
 @pytest.fixture(autouse=True)
 def restore_models():
-    saved = {m: m.MODEL for m in (cv_parser, job_analyzer, gap_analyst)}
+    saved = {m: m.MODEL for m in FAKE_MODEL_MODULES}
     yield
     for m, model in saved.items():
         m.MODEL = model
@@ -156,19 +167,21 @@ def test_cv_parser_is_told_todays_date(cv_file):
     assert "TODAY" not in fake.instructions_seen["cv_parser"]
 
 
-def test_good_intake_reaches_gap_analyst(cv_file):
+def test_good_intake_runs_the_whole_pipeline(cv_file):
     fake = make_fake(cv_file)
     _run(fake, build=_pipeline)
     assert fake.gap_analyst_calls == 1
+    assert fake.letter_writer_calls == 1
 
 
-def test_missing_cv_stops_before_gap_analyst():
+def test_missing_cv_stops_gap_analysis_and_letter():
     fake = make_fake("no_such_cv.pdf")
     result = _run(fake, build=_pipeline)
 
     assert fake.tool_results["read_cv"]["status"] == "error"
     assert json.loads(result["state"]["cv_profile"]) == {"error": "CV file not found: no_such_cv.pdf"}
     assert fake.gap_analyst_calls == 0
+    assert fake.letter_writer_calls == 0
     assert any("Could not read the CV: CV file not found" in t for t in result["texts"])
 
 
@@ -178,4 +191,5 @@ def test_empty_reply_on_second_run_does_not_reuse_old_profile(cv_file):
 
     assert result["state"]["cv_profile"] == ""
     assert fake.gap_analyst_calls == 1
+    assert fake.letter_writer_calls == 1
     assert any("Could not read the CV: the model gave no usable result" in t for t in result["texts"])
