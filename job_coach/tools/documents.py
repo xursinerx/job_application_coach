@@ -1,6 +1,7 @@
 """Tool: read a CV file (PDF, DOCX or TXT) and return its text."""
 
 import re
+import unicodedata
 from pathlib import Path
 
 import pymupdf
@@ -140,6 +141,7 @@ def _read_document(file_path: str, kind: str, max_chars: int) -> dict:
     except Exception as exc:
         return {"status": "error", "error_message": f"Could not read {path.name}: {exc}"}
 
+    text = unicodedata.normalize("NFKC", text)
     text = "\n".join(line.rstrip() for line in text.splitlines()).strip()
     if not text:
         return {

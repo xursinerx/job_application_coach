@@ -26,7 +26,9 @@ adk web          # browser UI at http://localhost:8000, pick "job_coach"
 adk run job_coach   # terminal chat
 ```
 
-Example message: `Analyse my CV samples/private/my_cv.pdf against samples/posting_ml_engineer.txt`
+Example message: `Analyse my CV cv_aino_virtanen.pdf against posting_ml_engineer.txt`
+
+File names are looked up in `samples/`; any other path, a job posting URL, or pasted posting text also works.
 
 ## Test
 
@@ -42,6 +44,6 @@ job_coach/
   config.py     # model name and settings
   agents/       # one file per agent
   tools/        # function tools the agents call
-samples/        # example postings; put real CVs in samples/private/ (git-ignored)
+samples/        # fictional sample CVs and postings; put real CVs in samples/private/ (git-ignored)
 output/         # generated reports (git-ignored)
 ```
