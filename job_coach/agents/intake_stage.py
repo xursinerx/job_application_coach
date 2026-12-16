@@ -30,7 +30,8 @@ def intake_problems(state) -> list[str]:
 def stop_if_intake_failed(callback_context: CallbackContext) -> types.Content | None:
     """Skips the stage it is attached to if the CV or the posting could not be read.
 
-    It only skips that stage, not the rest of the pipeline, so every stage after intake needs it.
+    It only skips that stage, not the rest of the pipeline, so it sits on coaching_stage,
+    which holds every stage after intake.
     """
     problems = intake_problems(callback_context.state)
     if not problems:

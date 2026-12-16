@@ -16,6 +16,7 @@ from google.adk.runners import InMemoryRunner
 from google.genai import types
 
 from job_coach.agents import cv_parser, gap_analyst, job_analyzer, letter_critic, letter_writer
+from job_coach.agents.coaching_stage import build_coaching_stage
 from job_coach.agents.gap_analyst import build_gap_analyst
 from job_coach.agents.intake_stage import build_intake_stage
 from job_coach.agents.writing_stage import build_writing_stage
@@ -93,7 +94,8 @@ class ScriptedLlm(BaseLlm):
 
 def _pipeline():
     return SequentialAgent(
-        name="pipeline", sub_agents=[build_intake_stage(), build_gap_analyst(), build_writing_stage()]
+        name="pipeline",
+        sub_agents=[build_intake_stage(), build_coaching_stage([build_gap_analyst(), build_writing_stage()])],
     )
 
 
@@ -182,7 +184,7 @@ def test_missing_cv_stops_gap_analysis_and_letter():
     assert json.loads(result["state"]["cv_profile"]) == {"error": "CV file not found: no_such_cv.pdf"}
     assert fake.gap_analyst_calls == 0
     assert fake.letter_writer_calls == 0
-    assert any("Could not read the CV: CV file not found" in t for t in result["texts"])
+    assert sum("Could not read the CV: CV file not found" in t for t in result["texts"]) == 1
 
 
 def test_empty_reply_on_second_run_does_not_reuse_old_profile(cv_file):
