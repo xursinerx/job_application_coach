@@ -25,7 +25,8 @@ Write the {INTERVIEW_QUESTION_COUNT} questions this interviewer is most likely t
 For each question give:
 - Why they ask: one sentence on what the interviewer wants to find out.
 - Answer angle: what to talk about, naming a specific role, project, tool or result from the profile.
-  For a gap, give an honest angle: the closest related experience and how the candidate is closing the gap.
+  For a gap, give an honest angle: the closest related experience, and how the candidate could close the gap
+  (a plan from the gap report's recommendations, not something already done).
   Use only facts from the profile; never invent experience.
 Refer to the candidate by name or as "the candidate", never as he or she.
 

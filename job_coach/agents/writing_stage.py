@@ -4,7 +4,6 @@ from google.adk.agents import BaseAgent, LoopAgent, ParallelAgent
 from google.adk.agents.callback_context import CallbackContext
 
 from ..config import LETTER_MAX_ITERATIONS
-from .intake_stage import stop_if_intake_failed
 from .letter_critic import build_letter_critic
 from .letter_writer import build_letter_writer
 
@@ -35,5 +34,4 @@ def build_writing_stage(interview_prep: BaseAgent | None = None) -> ParallelAgen
         name="writing_stage",
         description="Writes the cover letter and the interview questions in parallel.",
         sub_agents=sub_agents,
-        before_agent_callback=stop_if_intake_failed,
     )

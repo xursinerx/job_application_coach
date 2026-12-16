@@ -34,6 +34,11 @@ def test_unsafe_characters_are_replaced():
     assert " " not in path.name and ":" not in path.name and "?" not in path.name
 
 
+def test_finnish_letters_become_ascii():
+    path = Path(save_report("aino_järvinen_ohjelmistokehittäjä", "x")["report_path"])
+    assert path.name.startswith("aino_jarvinen_ohjelmistokehittaja_")
+
+
 def test_empty_name_gets_default():
     path = Path(save_report("", "x")["report_path"])
     assert path.name.startswith("application_pack_")
@@ -65,3 +70,11 @@ def test_unapproved_letter_is_flagged_with_critic_notes():
     assert NOT_APPROVED_NOTE in report
     assert "1. Name the company." in report
     assert "## Likely interview questions" not in report
+
+
+def test_sections_the_model_already_wrote_are_not_added_again():
+    state = {"cover_letter": "Dear team", "letter_approved": True, "interview_questions": "1. **Why us?**"}
+    content = "# Pack\n\n## Cover Letter\nDear team\n\n### Interview questions\n1. **Why us?**"
+    report = assemble_report(content, state)
+    assert report.count("Dear team") == 1
+    assert report.count("Why us?") == 1

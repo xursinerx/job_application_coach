@@ -56,6 +56,8 @@ class ScriptedLlm(BaseLlm):
     model: str = "scripted"
     cv_path: str = ""
     approve: bool = True
+    report_as_text: bool = False
+    question_replies: list = []
     instructions_seen: dict = {}
     save_results: list = []
 
@@ -84,10 +86,12 @@ class ScriptedLlm(BaseLlm):
                 yield _text("Fit 3, Specifics 3, Tone 4, Length 4\n1. Mention AWS honestly.")
         elif "You prepare candidates for job interviews" in system:
             self.instructions_seen["interview_prep"] = system
-            yield _text(f"```markdown\n{QUESTIONS}\n```")
+            yield _text(self.question_replies.pop(0) if self.question_replies else f"```markdown\n{QUESTIONS}\n```")
         elif "You assemble the final application pack" in system:
             self.instructions_seen["report_writer"] = system
-            if result is None:
+            if self.report_as_text:
+                yield _text(MATCH_REPORT)
+            elif result is None:
                 yield _call("save_report", {"filename": "jane_doe_ml_engineer", "content": MATCH_REPORT})
             else:
                 self.save_results.append(result)
@@ -118,7 +122,7 @@ def cv_file(tmp_path):
     return str(path)
 
 
-def _run(fake: ScriptedLlm) -> dict:
+def _run(fake: ScriptedLlm, runs: int = 1) -> dict:
     for module in FAKE_MODEL_MODULES:
         module.MODEL = fake
     root = build_coach_pipeline()
@@ -126,18 +130,29 @@ def _run(fake: ScriptedLlm) -> dict:
     async def go():
         runner = InMemoryRunner(agent=root, app_name="test")
         session = await runner.session_service.create_session(app_name="test", user_id="u")
-        msg = types.Content(role="user", parts=[types.Part(text=f"CV: {fake.cv_path}, job: posting_ml_engineer.txt")])
-        authors = []
-        async for event in runner.run_async(user_id="u", session_id=session.id, new_message=msg):
-            authors.append(event.author)
+        authors, texts = [], []
+        for _ in range(runs):
+            msg = types.Content(role="user", parts=[types.Part(text=f"CV: {fake.cv_path}, job: posting_ml_engineer.txt")])
+            async for event in runner.run_async(user_id="u", session_id=session.id, new_message=msg):
+                authors.append(event.author)
+                for part in event.content.parts if event.content and event.content.parts else []:
+                    if part.text:
+                        texts.append(part.text)
         final = await runner.session_service.get_session(app_name="test", user_id="u", session_id=session.id)
-        return {"state": final.state, "authors": authors}
+        return {"state": final.state, "authors": authors, "texts": texts}
 
     return asyncio.run(go())
 
 
-def make_fake(cv_path: str, approve: bool = True) -> ScriptedLlm:
-    return ScriptedLlm(cv_path=cv_path, approve=approve, instructions_seen={}, save_results=[])
+def make_fake(cv_path: str, approve: bool = True, report_as_text: bool = False, question_replies=None) -> ScriptedLlm:
+    return ScriptedLlm(
+        cv_path=cv_path,
+        approve=approve,
+        report_as_text=report_as_text,
+        question_replies=list(question_replies or []),
+        instructions_seen={},
+        save_results=[],
+    )
 
 
 def test_full_run_saves_report_with_every_section(cv_file, output_dir):
@@ -179,8 +194,28 @@ def test_unapproved_letter_is_flagged_in_report(cv_file):
 
 def test_failed_intake_saves_no_report(output_dir):
     fake = make_fake("no_such_cv.pdf")
-    state = _run(fake)["state"]
+    result = _run(fake)
     assert fake.save_results == []
     assert "report_writer" not in fake.instructions_seen
-    assert state["report_path"] == ""
+    assert result["state"]["report_path"] == ""
     assert not output_dir.exists()
+    assert sum("Could not read the CV" in t for t in result["texts"]) == 1
+
+
+def test_second_run_does_not_reuse_old_questions(cv_file):
+    fake = make_fake(cv_file, question_replies=[QUESTIONS, ""])
+    state = _run(fake, runs=2)["state"]
+    assert state["interview_questions"] == ""
+    report = Path(state["report_path"]).read_text(encoding="utf-8")
+    assert QUESTIONS not in report
+
+
+def test_report_is_saved_when_model_skips_the_tool(cv_file, output_dir):
+    fake = make_fake(cv_file, report_as_text=True)
+    result = _run(fake)
+    assert fake.save_results == []
+    path = Path(result["state"]["report_path"])
+    assert path.parent == output_dir and path.name.startswith("Jane_Doe_ML_Engineer_")
+    report = path.read_text(encoding="utf-8")
+    assert report.startswith(MATCH_REPORT) and LETTER in report and QUESTIONS in report
+    assert any(f"Saved the report to {path}" in t for t in result["texts"])
