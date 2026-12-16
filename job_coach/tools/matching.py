@@ -163,7 +163,11 @@ def _split(cv_skills: list[str], implied: list[str], job_skills: list[str]) -> t
     return matched, missing
 
 
-DEGREE_WORDS = re.compile(r"\b(degree|bachelor'?s?|master'?s?|bsc|msc|ba|ma|phd|doctorate)\b", re.IGNORECASE)
+# a bare "master" is left out so "Scrum Master" is not read as a degree
+DEGREE_WORDS = re.compile(
+    r"\b(degree|bachelor'?s?|master'?s|master of|bsc|msc|bba|mba|phd|doctorate|(ba|ma)(?=\s+(in|degree)\b))\b",
+    re.IGNORECASE,
+)
 IN_PROGRESS = re.compile(r"\b(ongoing|in progress|expected|current|currently|present)\b|-\s*$", re.IGNORECASE)
 LOOSE_FIELDS = re.compile(r"\b(related|similar|equivalent|relevant)\b", re.IGNORECASE)
 

@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import pytest
 
 from job_coach.agents.mock_intake import MOCK_STATE_PATH
-from job_coach.tools.matching import compute_skill_overlap, normalise, skills_match
+from job_coach.tools.matching import compute_skill_overlap, is_degree_requirement, normalise, skills_match
 
 
 def test_normalise_aliases_and_punctuation():
@@ -161,3 +161,10 @@ def test_job_lists_and_education_come_from_state_when_present():
     assert result["matched_nice_to_have"] == ["Docker"]
     assert result["base_fit_score"] == 100
     assert "still in progress" in result["notes"][0]
+
+
+def test_only_real_degree_requirements_are_read_as_degrees():
+    for skill in ["Degree in physics", "Bachelor's degree", "Masters in CS", "MSc or PhD", "MA in Economics", "BBA"]:
+        assert is_degree_requirement(skill), skill
+    for skill in ["Scrum Master", "Master data management", "BA", "Python"]:
+        assert not is_degree_requirement(skill), skill
