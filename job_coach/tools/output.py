@@ -14,7 +14,7 @@ NOT_APPROVED_NOTE = (
 )
 
 LETTER_HEADING = re.compile(r"^(#{1,6})\s*cover letter", re.IGNORECASE | re.MULTILINE)
-QUESTIONS_HEADING = re.compile(r"^(#{1,6}).*interview questions", re.IGNORECASE | re.MULTILINE)
+QUESTIONS_HEADING = re.compile(r"^(#{1,6})\s*(likely\s+)?interview questions", re.IGNORECASE | re.MULTILINE)
 ANY_HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
 
 

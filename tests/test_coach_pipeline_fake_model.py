@@ -216,7 +216,7 @@ def test_report_is_saved_when_model_skips_the_tool(cv_file, output_dir):
     result = _run(fake)
     assert fake.save_results == []
     path = Path(result["state"]["report_path"])
-    assert path.parent == output_dir and path.name.startswith("Jane_Doe_ML_Engineer_")
+    assert path.parent == output_dir and path.name.startswith("jane_doe_ml_engineer_")
     report = path.read_text(encoding="utf-8")
     assert report.startswith(MATCH_REPORT) and LETTER in report and QUESTIONS in report
     assert any(f"Saved the report to {path}" in t for t in result["texts"])

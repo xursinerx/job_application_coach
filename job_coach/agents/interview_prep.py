@@ -19,7 +19,7 @@ GAP REPORT (JSON):
 Write the {INTERVIEW_QUESTION_COUNT} questions this interviewer is most likely to ask this candidate. Mix:
 - technical questions on the job's most important must-have skills and responsibilities,
 - behavioural questions ("Tell me about a time...") the candidate's experience can answer,
-- at least two questions that probe gaps from the gap report, missing must-have skills first,
+- if the gap report lists missing skills, at least two questions that probe them, missing must-have skills first,
 - one question on why this role at this company.
 
 For each question give:

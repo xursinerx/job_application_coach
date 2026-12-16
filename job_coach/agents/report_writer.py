@@ -65,7 +65,7 @@ def _message(text: str) -> types.Content:
 def _fallback_filename(state) -> str:
     profile = extract_json_object(str(state.get("cv_profile") or "")) or {}
     job = extract_json_object(str(state.get("job_requirements") or "")) or {}
-    return f"{profile.get('name') or ''}_{job.get('title') or ''}"
+    return f"{profile.get('name') or ''}_{job.get('title') or ''}".lower()
 
 
 def save_if_tool_skipped(callback_context: CallbackContext) -> types.Content | None:

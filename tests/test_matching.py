@@ -1,4 +1,5 @@
 import json
+from types import SimpleNamespace
 
 import pytest
 
@@ -108,3 +109,55 @@ def test_each_option_is_matched_on_its_own(cv_skill, job_skill):
 def test_option_words_do_not_mix():
     result = compute_skill_overlap(["Science Engineering"], ["Data Science or Data Engineering"], [])
     assert result["missing_must_have"] == ["Data Science or Data Engineering"]
+
+
+DEGREE = "Degree in computer science, data science or a related field"
+
+
+def test_completed_degree_meets_degree_requirement():
+    result = compute_skill_overlap(
+        ["Python"], [DEGREE, "Python"], [], education=["BSc in Computer Science, University of Oulu, 2022-2025"]
+    )
+    assert result["matched_must_have"] == [DEGREE, "Python"]
+    assert result["notes"] == []
+
+
+def test_degree_in_progress_counts_and_is_noted():
+    result = compute_skill_overlap(
+        ["Python"], [DEGREE], [], education=["MSc in Data Science, University of Oulu, 2025-ongoing"]
+    )
+    assert result["matched_must_have"] == [DEGREE]
+    assert "still in progress" in result["notes"][0]
+
+
+def test_degree_in_another_field_or_no_education_is_missing():
+    other = compute_skill_overlap(["Python"], [DEGREE], [], education=["BA in History, 2019-2022"])
+    assert other["missing_must_have"] == [DEGREE]
+    none = compute_skill_overlap(["Python"], [DEGREE], [])
+    assert none["missing_must_have"] == [DEGREE]
+
+
+def test_degree_without_a_field_accepts_any_degree():
+    result = compute_skill_overlap([], ["Bachelor's degree"], [], education=["BSc in Physics, 2020-2023"])
+    assert result["matched_must_have"] == ["Bachelor's degree"]
+
+
+def test_result_is_kept_in_state_for_the_score_check():
+    context = SimpleNamespace(state={})
+    result = compute_skill_overlap(["Python"], ["Python", "Docker"], [], tool_context=context)
+    assert context.state["skill_overlap"] == result
+
+
+def test_job_lists_and_education_come_from_state_when_present():
+    job = {"must_have": [DEGREE, "Python"], "nice_to_have": ["Docker"]}
+    profile = {"skills": ["Docker"], "education": ["MSc in Computer Science, 2025-ongoing"]}
+    context = SimpleNamespace(state={"job_requirements": json.dumps(job), "cv_profile": json.dumps(profile)})
+    # the model split the degree requirement and left out the education
+    result = compute_skill_overlap(
+        ["Python"], ["Degree in computer science", "data science or a related field", "Python"], [],
+        tool_context=context,
+    )
+    assert result["matched_must_have"] == [DEGREE, "Python"]
+    assert result["matched_nice_to_have"] == ["Docker"]
+    assert result["base_fit_score"] == 100
+    assert "still in progress" in result["notes"][0]

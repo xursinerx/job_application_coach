@@ -92,3 +92,9 @@ def test_sections_the_model_wrote_are_replaced_by_state():
     assert report.count("Dear team, state version") == 1
     assert NOT_APPROVED_NOTE in report and "1. Fix the opening." in report
     assert report.count("Why us?") == 1
+
+
+def test_other_headings_that_mention_interview_questions_are_kept():
+    content = "## Match report\n### Prepare for these interview questions\nPractise out loud.\n"
+    report = assemble_report(content, {})
+    assert "Practise out loud." in report

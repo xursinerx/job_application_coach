@@ -110,7 +110,10 @@ def test_loop_stops_when_critic_approves():
     assert state["cover_letter"] == "Draft number 2."
     assert state["critic_feedback"] == "APPROVED"
     gap = json.loads(state["gap_report"])
-    assert gap["fit_score"] == 100
+    # the tool scored the job lists from state (73), not the model's own copy;
+    # the model said 130, so the score is held to 73 + 10
+    assert gap["base_fit_score"] == 73
+    assert gap["fit_score"] == 83
     assert gap["missing"] == [] and gap["recommendations"] == []
     assert state["letter_word_count"] == 3
     assert "(counted by code; trust it over your own count): 3" in fake.instructions_seen["letter_critic"]

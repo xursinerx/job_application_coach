@@ -3,6 +3,7 @@ import json
 from types import SimpleNamespace
 
 from job_coach.agents.output_cleanup import (
+    check_letter,
     extract_json_object,
     finalise_critic_feedback,
     normalise_gap_report,
@@ -52,3 +53,23 @@ def test_finalise_critic_feedback():
     notes = SimpleNamespace(state={"letter_approved": False, "critic_feedback": "```\n1. Cut the cliche.\n```"})
     finalise_critic_feedback(notes)
     assert notes.state["critic_feedback"] == "1. Cut the cliche."
+
+
+def test_gap_score_is_held_near_the_tool_score():
+    overlap = {"status": "success", "base_fit_score": 68}
+    cleaned, _ = normalise_gap_report('{"fit_score": 80, "base_fit_score": 60}', overlap)
+    report = json.loads(cleaned)
+    assert report["base_fit_score"] == 68
+    assert report["fit_score"] == 78
+    cleaned, _ = normalise_gap_report('{"fit_score": 40}', overlap)
+    assert json.loads(cleaned)["fit_score"] == 58
+
+
+def test_check_letter_finds_stock_phrases():
+    state = {"cover_letter": "Dear team,\nI\u2019m eager to join. I am a TEAM PLAYER.\nAino"}
+    check_letter(SimpleNamespace(state=state))
+    assert state["letter_word_count"] == 12
+    assert state["letter_stock_phrases"] == '"i\'m eager", "eager to", "team player"'
+    state = {"cover_letter": "Dear team, I built a forecasting model."}
+    check_letter(SimpleNamespace(state=state))
+    assert state["letter_stock_phrases"] == "none"

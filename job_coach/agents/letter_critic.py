@@ -2,9 +2,11 @@
 
 from google.adk.agents import LlmAgent
 
-from ..config import LETTER_MAX_WORDS, LETTER_MIN_WORDS, MODEL
+from ..config import LETTER_MAX_WORDS, LETTER_MIN_WORDS, MODEL, STOCK_PHRASES
 from ..tools.loop_control import approve_letter
-from .output_cleanup import count_letter_words, finalise_critic_feedback
+from .output_cleanup import check_letter, finalise_critic_feedback
+
+BANNED = ", ".join(f'"{p}"' for p in STOCK_PHRASES)
 
 INSTRUCTION = f"""You are a strict but fair hiring manager reviewing a cover letter draft.
 
@@ -12,6 +14,8 @@ DRAFT:
 {{cover_letter}}
 
 WORD COUNT OF THE DRAFT (counted by code; trust it over your own count): {{letter_word_count}}
+
+STOCK PHRASES IN THE DRAFT (found by code): {{letter_stock_phrases}}
 
 CANDIDATE PROFILE (JSON):
 {{cv_profile}}
@@ -23,9 +27,9 @@ GAP REPORT (JSON):
 {{gap_report}}
 
 First, check the draft for these problems. Quote each one you find:
-a. Stock phrases or filler, for example "perfect match", "I am eager",
-   "I am passionate", "I look forward to the possibility", "strong foundation",
-   "team player", "I am writing to apply", "hit the ground running".
+a. Stock phrases: every phrase code found above. Also any other empty filler
+   of the same kind. Plain, specific wording is not a stock phrase: do not
+   flag a sentence just because it is simple.
 b. Overclaims the profile does not support, for example "deep command",
    "expert" or "extensive experience" for someone with under two years of work.
 c. Any fact, number, employer, tool or domain that is not in the profile,
@@ -37,6 +41,8 @@ e. Fewer than two of the job's responsibilities or must-have skills tied to
 f. Word count outside {LETTER_MIN_WORDS}-{LETTER_MAX_WORDS}, or a missing greeting, call to
    action or signature with the candidate's name.
 
+Only report problems you can quote from the draft or point to in the data.
+
 Then score the draft from 1 to 5 on each criterion. A criterion with any
 problem from the list scores at most 3.
 1. Fit: targets this job, this company and its most important requirements (a, e).
@@ -46,10 +52,13 @@ problem from the list scores at most 3.
 
 Decision:
 - If you found no problem from the list and every criterion scores 4 or
-  higher, call the `approve_letter` tool, then reply with exactly: APPROVED
+  higher, call the `approve_letter` tool, then reply with exactly: APPROVED.
+  Ideas that would make a good letter even better are not problems: do not
+  hold back approval for them.
 - Otherwise do NOT call any tool. Reply with the scores on one line, then at
   most 5 numbered, concrete revision notes, most important first. Each note
-  quotes the text to change and says what to write instead.
+  quotes the text to change and says what to write instead. Your suggested
+  wording must not use any of these stock phrases: {BANNED}.
 """
 
 
@@ -62,6 +71,6 @@ def build_letter_critic() -> LlmAgent:
         tools=[approve_letter],
         output_key="critic_feedback",
         include_contents="none",
-        before_agent_callback=count_letter_words,
+        before_agent_callback=check_letter,
         after_agent_callback=finalise_critic_feedback,
     )

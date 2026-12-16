@@ -34,4 +34,31 @@ LETTER_MAX_ITERATIONS = 3
 LETTER_MIN_WORDS = 250
 LETTER_MAX_WORDS = 400
 
+# Phrases the letter writer must avoid; code finds them and tells the critic.
+STOCK_PHRASES = (
+    "i am eager",
+    "i'm eager",
+    "eager to",
+    "i am excited",
+    "i'm excited",
+    "passionate about",
+    "i am passionate",
+    "perfect match",
+    "perfect fit",
+    "ideal candidate",
+    "strong foundation",
+    "solid foundation",
+    "extensive experience",
+    "proven track record",
+    "team player",
+    "i am writing to apply",
+    "hit the ground running",
+    "i look forward to the possibility",
+    "thrive in",
+    "fast-paced",
+)
+
+# Gap analyst: how far the model may move the tool's base fit score.
+MAX_SCORE_ADJUSTMENT = 10
+
 INTERVIEW_QUESTION_COUNT = 10
