@@ -13,8 +13,9 @@ NOT_APPROVED_NOTE = (
     "This is the last draft; read the critic's notes below before sending it."
 )
 
-LETTER_HEADING = re.compile(r"^#{1,4}\s*cover letter", re.IGNORECASE | re.MULTILINE)
-QUESTIONS_HEADING = re.compile(r"^#{1,4}.*interview questions", re.IGNORECASE | re.MULTILINE)
+LETTER_HEADING = re.compile(r"^(#{1,6})\s*cover letter", re.IGNORECASE | re.MULTILINE)
+QUESTIONS_HEADING = re.compile(r"^(#{1,6}).*interview questions", re.IGNORECASE | re.MULTILINE)
+ANY_HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
 
 
 def _safe_stem(filename: str) -> str:
@@ -25,13 +26,26 @@ def _safe_stem(filename: str) -> str:
     return stem[:80] or "application_pack"
 
 
+def _remove_section(content: str, heading: re.Pattern) -> str:
+    """Cuts every section under a matching heading, up to the next heading of the same or higher level."""
+    while match := heading.search(content):
+        level = len(match.group(1))
+        end = len(content)
+        for nxt in ANY_HEADING.finditer(content, match.end()):
+            if len(nxt.group(1)) <= level:
+                end = nxt.start()
+                break
+        content = content[: match.start()] + content[end:]
+    return content
+
+
 def assemble_report(content: str, state) -> str:
-    """Appends the cover letter and interview questions from state, unless content already has them."""
-    content = content.strip()
+    """Replaces any cover letter or interview questions the model wrote with the ones from state."""
+    content = _remove_section(_remove_section(content, LETTER_HEADING), QUESTIONS_HEADING).strip()
     parts = [content]
 
     letter = str(state.get("cover_letter") or "").strip()
-    if letter and not LETTER_HEADING.search(content):
+    if letter:
         section = ["## Cover letter"]
         if not state.get("letter_approved"):
             section.append(NOT_APPROVED_NOTE)
@@ -42,7 +56,7 @@ def assemble_report(content: str, state) -> str:
         parts.append("\n\n".join(section))
 
     questions = str(state.get("interview_questions") or "").strip()
-    if questions and not QUESTIONS_HEADING.search(content):
+    if questions:
         parts.append("## Likely interview questions\n\n" + questions)
 
     return "\n\n".join(parts) + "\n"

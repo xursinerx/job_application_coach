@@ -65,7 +65,7 @@ def _message(text: str) -> types.Content:
 def _fallback_filename(state) -> str:
     profile = extract_json_object(str(state.get("cv_profile") or "")) or {}
     job = extract_json_object(str(state.get("job_requirements") or "")) or {}
-    return f"{profile.get('name', '')}_{job.get('title', '')}"
+    return f"{profile.get('name') or ''}_{job.get('title') or ''}"
 
 
 def save_if_tool_skipped(callback_context: CallbackContext) -> types.Content | None:
@@ -79,7 +79,7 @@ def save_if_tool_skipped(callback_context: CallbackContext) -> types.Content | N
         if result["status"] == "success":
             state["report_path"] = result["report_path"]
             return _message(f"Saved the report to {result['report_path']}.")
-    return _message("No report file was saved. Please run the coach again.")
+    return _message("No report file was saved.")
 
 
 def build_report_writer() -> LlmAgent:

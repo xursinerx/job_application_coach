@@ -56,7 +56,7 @@ class ScriptedLlm(BaseLlm):
     model: str = "scripted"
     cv_path: str = ""
     approve: bool = True
-    report_as_text: bool = False
+    report_texts: list = []
     question_replies: list = []
     instructions_seen: dict = {}
     save_results: list = []
@@ -89,8 +89,9 @@ class ScriptedLlm(BaseLlm):
             yield _text(self.question_replies.pop(0) if self.question_replies else f"```markdown\n{QUESTIONS}\n```")
         elif "You assemble the final application pack" in system:
             self.instructions_seen["report_writer"] = system
-            if self.report_as_text:
-                yield _text(MATCH_REPORT)
+            if self.report_texts:
+                text = self.report_texts.pop(0)
+                yield _text(text) if text else LlmResponse(content=types.Content(role="model", parts=[]))
             elif result is None:
                 yield _call("save_report", {"filename": "jane_doe_ml_engineer", "content": MATCH_REPORT})
             else:
@@ -144,11 +145,11 @@ def _run(fake: ScriptedLlm, runs: int = 1) -> dict:
     return asyncio.run(go())
 
 
-def make_fake(cv_path: str, approve: bool = True, report_as_text: bool = False, question_replies=None) -> ScriptedLlm:
+def make_fake(cv_path: str, approve: bool = True, report_texts=None, question_replies=None) -> ScriptedLlm:
     return ScriptedLlm(
         cv_path=cv_path,
         approve=approve,
-        report_as_text=report_as_text,
+        report_texts=list(report_texts or []),
         question_replies=list(question_replies or []),
         instructions_seen={},
         save_results=[],
@@ -211,7 +212,7 @@ def test_second_run_does_not_reuse_old_questions(cv_file):
 
 
 def test_report_is_saved_when_model_skips_the_tool(cv_file, output_dir):
-    fake = make_fake(cv_file, report_as_text=True)
+    fake = make_fake(cv_file, report_texts=[MATCH_REPORT])
     result = _run(fake)
     assert fake.save_results == []
     path = Path(result["state"]["report_path"])
@@ -219,3 +220,16 @@ def test_report_is_saved_when_model_skips_the_tool(cv_file, output_dir):
     report = path.read_text(encoding="utf-8")
     assert report.startswith(MATCH_REPORT) and LETTER in report and QUESTIONS in report
     assert any(f"Saved the report to {path}" in t for t in result["texts"])
+
+
+def test_empty_reply_on_second_run_does_not_save_old_match_report(cv_file, output_dir):
+    fake = make_fake(cv_file, report_texts=[MATCH_REPORT, ""])
+    result = _run(fake, runs=2)
+    assert result["state"]["report_path"] == ""
+    assert len(list(output_dir.iterdir())) == 1
+    assert result["texts"][-1] == "No report file was saved."
+
+
+def test_null_name_and_title_are_left_out_of_file_name():
+    state = {"cv_profile": '{"name": null}', "job_requirements": '{"title": null}'}
+    assert report_writer._fallback_filename(state) == "_"

@@ -6,7 +6,7 @@ from google.genai import types
 
 from .intake_stage import stop_if_intake_failed
 
-STAGE_KEYS = ("gap_report", "interview_questions", "report_path")
+STAGE_KEYS = ("gap_report", "interview_questions", "report_path", "report_reply")
 
 
 def start_coaching(callback_context: CallbackContext) -> types.Content | None:

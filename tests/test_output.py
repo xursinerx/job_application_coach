@@ -72,9 +72,23 @@ def test_unapproved_letter_is_flagged_with_critic_notes():
     assert "## Likely interview questions" not in report
 
 
-def test_sections_the_model_already_wrote_are_not_added_again():
-    state = {"cover_letter": "Dear team", "letter_approved": True, "interview_questions": "1. **Why us?**"}
-    content = "# Pack\n\n## Cover Letter\nDear team\n\n### Interview questions\n1. **Why us?**"
+def test_sections_the_model_wrote_are_replaced_by_state():
+    state = {
+        "cover_letter": "Dear team, state version",
+        "letter_approved": False,
+        "critic_feedback": "1. Fix the opening.",
+        "interview_questions": "1. **Why us?**",
+    }
+    content = (
+        "# Pack\n\n## Match report\nFit 70\n\n"
+        "## Cover Letter\nModel's own letter\n### Closing\nBest regards\n\n"
+        "### Interview questions\n1. **Model question?**\n\n"
+        "## Next steps\nApply soon"
+    )
     report = assemble_report(content, state)
-    assert report.count("Dear team") == 1
+    assert "Model's own letter" not in report and "Best regards" not in report
+    assert "Model question?" not in report
+    assert "Fit 70" in report and "## Next steps\nApply soon" in report
+    assert report.count("Dear team, state version") == 1
+    assert NOT_APPROVED_NOTE in report and "1. Fix the opening." in report
     assert report.count("Why us?") == 1
