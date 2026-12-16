@@ -14,7 +14,9 @@ pasted text -> use it, no tool.
 
 Write values in English (translate if needed, keep company and job title as written). Use only facts
 from the posting. Skills are short, one per item ("Python", "SQL"). Required ones go in must_have;
-ones called a plus or preferred go in nice_to_have.
+ones called a plus or preferred go in nice_to_have. When the posting accepts any one of several
+options, keep them in one item joined by " or ": "a cloud platform (AWS, GCP or Azure)" ->
+"AWS or GCP or Azure", "Java or Kotlin" -> "Java or Kotlin".
 
 Reply with JSON only, no code fences:
 {"title": "", "company": "", "seniority": "", "location": "",

@@ -109,3 +109,19 @@ def test_unsupported_extension(tmp_path):
 
 def test_bare_name_is_found_in_samples():
     assert read_cv("posting_ml_engineer.txt")["status"] == "success"
+
+
+def test_ligatures_are_split_into_letters(tmp_path):
+    cv = tmp_path / "cv.txt"
+    cv.write_text("Proﬁle: ﬂuent in Workﬂow tools, Järvenpää", encoding="utf-8")
+    assert read_cv(str(cv))["text"] == "Profile: fluent in Workflow tools, Järvenpää"
+
+
+def test_sample_cvs_are_readable():
+    pdf = read_cv("cv_aino_virtanen.pdf")
+    assert pdf["status"] == "success"
+    assert "Profile" in pdf["text"] and "scikit-learn" in pdf["text"]
+
+    docx = read_cv("cv_mikko_korhonen.docx")
+    assert docx["status"] == "success"
+    assert "BI | Power BI, DAX" in docx["text"]

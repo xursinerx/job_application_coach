@@ -139,12 +139,21 @@ def _implied_skills(cv_skills: list[str]) -> list[str]:
     return added
 
 
+def _options(job_skill: str) -> list[str]:
+    """"AWS or GCP or Azure" -> ["AWS", "GCP", "Azure"]: the candidate needs any one of them."""
+    return [o for o in re.split(r"\s+or\s+", job_skill.strip(), flags=re.IGNORECASE) if o.strip()]
+
+
+def _has_option(option: str, cv_skills: list[str], implied: list[str]) -> bool:
+    # implied skills are generic ("cloud"), so they only count on an exact match,
+    # otherwise "cloud" would match "Google Cloud"
+    return normalise(option) in implied or any(skills_match(option, s) for s in cv_skills)
+
+
 def _split(cv_skills: list[str], implied: list[str], job_skills: list[str]) -> tuple[list[str], list[str]]:
     matched, missing = [], []
     for job_skill in job_skills:
-        # implied skills are generic ("cloud"), so they only count on an exact match,
-        # otherwise "cloud" would match "Google Cloud"
-        if normalise(job_skill) in implied or any(skills_match(job_skill, s) for s in cv_skills):
+        if any(_has_option(option, cv_skills, implied) for option in _options(job_skill)):
             matched.append(job_skill)
         else:
             missing.append(job_skill)

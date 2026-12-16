@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from job_coach.agents.mock_intake import MOCK_STATE_PATH
 from job_coach.tools.matching import compute_skill_overlap, normalise, skills_match
 
@@ -77,3 +79,32 @@ def test_tools_imply_broader_skills():
 def test_implied_skills_do_not_overreach():
     result = compute_skill_overlap(["AWS", "Python"], ["Google Cloud", "Machine learning"], [])
     assert result["missing_must_have"] == ["Google Cloud", "Machine learning"]
+
+
+def test_alternatives_joined_by_or_match_any_option():
+    result = compute_skill_overlap(
+        ["SQL", "Power BI", "Python"], ["Looker or Power BI or Tableau", "Python or R", "Java or Kotlin"], []
+    )
+    assert result["matched_must_have"] == ["Looker or Power BI or Tableau", "Python or R"]
+    assert result["missing_must_have"] == ["Java or Kotlin"]
+
+
+@pytest.mark.parametrize(
+    "cv_skill, job_skill",
+    [
+        ("GCP", "AWS or GCP or Azure"),
+        ("Google Cloud", "AWS or GCP or Azure"),
+        ("ML", "ML or AI"),
+        ("AWS Lambda", "AWS or GCP or Azure"),
+        ("Microsoft Power BI", "Looker or Power BI or Tableau"),
+        ("PostgreSQL", "SQL or NoSQL"),
+        ("BigQuery", "AWS or GCP or Azure"),
+    ],
+)
+def test_each_option_is_matched_on_its_own(cv_skill, job_skill):
+    assert compute_skill_overlap([cv_skill], [job_skill], [])["matched_must_have"] == [job_skill]
+
+
+def test_option_words_do_not_mix():
+    result = compute_skill_overlap(["Science Engineering"], ["Data Science or Data Engineering"], [])
+    assert result["missing_must_have"] == ["Data Science or Data Engineering"]
