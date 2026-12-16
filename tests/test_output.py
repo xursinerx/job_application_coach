@@ -3,6 +3,7 @@ from pathlib import Path
 import pytest
 
 from job_coach.tools import save_report
+from job_coach.tools.output import NOT_APPROVED_NOTE, assemble_report
 
 
 @pytest.fixture(autouse=True)
@@ -42,3 +43,25 @@ def test_empty_content_is_rejected(output_dir):
     result = save_report("report", "   ")
     assert result["status"] == "error"
     assert list(output_dir.iterdir()) == []
+
+
+def test_report_adds_letter_and_questions_from_state():
+    state = {
+        "cover_letter": "Dear team,\nHire me.",
+        "letter_approved": True,
+        "critic_feedback": "APPROVED",
+        "interview_questions": "1. **Why us?**",
+    }
+    report = assemble_report("# Pack\n\n## Match report\nFit 70", state)
+    assert report.index("## Match report") < report.index("## Cover letter") < report.index("## Likely interview questions")
+    assert "Dear team,\nHire me." in report
+    assert "1. **Why us?**" in report
+    assert NOT_APPROVED_NOTE not in report and "APPROVED" not in report
+
+
+def test_unapproved_letter_is_flagged_with_critic_notes():
+    state = {"cover_letter": "Draft 3", "letter_approved": False, "critic_feedback": "1. Name the company."}
+    report = assemble_report("# Pack", state)
+    assert NOT_APPROVED_NOTE in report
+    assert "1. Name the company." in report
+    assert "## Likely interview questions" not in report

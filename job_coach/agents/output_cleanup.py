@@ -113,6 +113,11 @@ def clean_cover_letter(callback_context: CallbackContext) -> None:
     state["cover_letter"] = strip_code_fences(str(state.get("cover_letter") or ""))
 
 
+def clean_interview_questions(callback_context: CallbackContext) -> None:
+    state = callback_context.state
+    state["interview_questions"] = strip_code_fences(str(state.get("interview_questions") or ""))
+
+
 def count_letter_words(callback_context: CallbackContext) -> None:
     # the model is bad at counting words, so give the critic the real count
     state = callback_context.state
