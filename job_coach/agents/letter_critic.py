@@ -17,7 +17,7 @@ WORD COUNT OF THE DRAFT (counted by code; trust it over your own count): {{lette
 
 STOCK PHRASES IN THE DRAFT (found by code): {{letter_stock_phrases}}
 
-NUMBERS IN THE DRAFT THAT ARE NOT IN THE PROFILE OR THE JOB (found by code): {{letter_unsupported_numbers}}
+NUMBERS IN THE DRAFT THAT ARE NOT IN THE PROFILE (found by code): {{letter_unsupported_numbers}}
 
 CANDIDATE PROFILE (JSON):
 {{cv_profile}}
@@ -36,14 +36,10 @@ b. Overclaims the profile does not support, for example "deep command",
    "expert" or "extensive experience" for someone with under two years of work.
 c. Any fact, number, employer, tool or domain that is not in the profile,
    including courses, certifications or studies "in progress" that only
-   appear as recommendations in the gap report. Every number code found above
-   is a problem unless the profile states it in other words.
-g. A fact stated more strongly than the profile states it. Go through the
-   draft sentence by sentence and compare with the profile: the verb for what
-   the candidate did ("managed" or "led" where the profile says "wrote" or
-   "built"), language levels ("fluent" where the profile says "good"), dates,
-   and whether a degree is finished (an expected year the profile does not give
-   is a problem).
+   appear as recommendations in the gap report. Each number code found above
+   is a problem unless the profile states it in other words. A number marked
+   "only in the job posting" is fine in a sentence about the job, and a
+   problem in a claim about the candidate.
 d. Claiming a skill the gap report lists as missing.
 e. Fewer than two of the job's responsibilities or must-have skills tied to
    concrete evidence from the profile, when the profile has that evidence.
@@ -51,6 +47,12 @@ e. Fewer than two of the job's responsibilities or must-have skills tied to
    candidate, not a problem with the letter: do not flag it.
 f. Word count outside {LETTER_MIN_WORDS}-{LETTER_MAX_WORDS}, or a missing greeting, call to
    action or signature with the candidate's name.
+g. A fact stated more strongly than the profile states it. Go through the
+   draft sentence by sentence and compare with the profile: the verb for what
+   the candidate did ("managed" or "led" where the profile says "wrote" or
+   "built"), language levels ("fluent" where the profile says "good"), dates,
+   and whether a degree is finished (an expected year the profile does not give
+   is a problem).
 
 Only report problems you can quote from the draft or point to in the data.
 

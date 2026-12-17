@@ -138,21 +138,81 @@ def find_stock_phrases(letter: str) -> list[str]:
     return [phrase for phrase in STOCK_PHRASES if re.search(rf"\b{re.escape(phrase)}\b", text)]
 
 
-NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+# A number that does not touch a letter (so "F1", "S3" and "B2B" are names, not
+# numbers). The whole part may use a comma or a space as a thousands separator
+# ("1,200", "1 200", "2,000,000"); a comma or dot followed by other than three
+# digits is a decimal point ("0,87", "1.5").
+NUMBER = re.compile(
+    r"(?<![A-Za-z0-9.,])(\d{1,3}(?:[, ]\d{3})+(?![\d])|\d+)(?:[.,](\d+))?(?![A-Za-z0-9])"
+)
+MULTIPLIERS = {"thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000}
+NUMBER_WORDS = {
+    word: value
+    for value, word in enumerate(
+        "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+        "fifteen sixteen seventeen eighteen nineteen twenty".split()
+    )
+}
+NUMBER_WORDS.update({"thirty": 30, "forty": 40, "fifty": 50, "hundred": 100})
+MONTHS = (
+    "january|february|march|april|may|june|july|august|september|october|november|december"
+    "|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
+)
+# dates such as 17.12.2026, 17/12/2026, 2026-12-17, 17 December 2026, December 17, 2026
+DATE = re.compile(
+    rf"\b\d{{1,2}}[./]\d{{1,2}}[./]\d{{2,4}}\b|\b\d{{4}}-\d{{1,2}}-\d{{1,2}}\b"
+    rf"|\b\d{{1,2}}\.?\s+(?:{MONTHS})\.?\s+\d{{4}}\b|\b(?:{MONTHS})\.?\s+\d{{1,2}},?\s+\d{{4}}\b",
+    re.IGNORECASE,
+)
 
 
-def _numbers(text: str) -> set[str]:
-    return {n.replace(",", ".") for n in NUMBER.findall(text)}
+def _value(whole: str, decimals: str | None) -> float:
+    whole = re.sub(r"[, ]", "", whole)
+    return float(f"{whole}.{decimals}") if decimals else float(whole)
 
 
-def find_unsupported_numbers(letter: str, *sources: str) -> list[str]:
-    """Numbers in the letter that appear in none of the sources (profile, job)."""
-    known = set().union(*(_numbers(s) for s in sources))
+def _numbers(text: str, skip_dates: bool = False) -> list[tuple[str, set[float]]]:
+    """Each number in the text with the values it can stand for.
+
+    "2 million" stands for 2 and 2000000, so it matches either way of writing it
+    in the CV.
+    """
+    if skip_dates:
+        text = DATE.sub(" ", text)
     found = []
-    for match in NUMBER.findall(letter):
-        number = match.replace(",", ".")
-        if number not in known and number not in found:
-            found.append(number)
+    for match in NUMBER.finditer(text):
+        value = _value(match.group(1), match.group(2))
+        values = {value}
+        after = re.match(r"\s*(\w+)", text[match.end():])
+        if after and after.group(1).lower() in MULTIPLIERS:
+            values.add(value * MULTIPLIERS[after.group(1).lower()])
+        found.append((match.group(0), values))
+    for match in re.finditer(r"[a-z]+", text.lower()):
+        if match.group(0) in NUMBER_WORDS:
+            found.append((match.group(0), {float(NUMBER_WORDS[match.group(0)])}))
+    return found
+
+
+def _known_values(text: str) -> set[float]:
+    return {value for _, values in _numbers(text) for value in values}
+
+
+def find_unsupported_numbers(letter: str, profile: str, job: str = "") -> list[str]:
+    """Numbers written as digits in the letter that are not in the profile.
+
+    A number is compared by value, so "1,200", "1 200" and "1200" are the same,
+    and "06" matches "6". A number that is only in the job posting is still
+    listed, marked as such: it is fine in a sentence about the job, and a
+    problem in a claim about the candidate. Dates in the letter are skipped.
+    """
+    in_profile = _known_values(profile)
+    in_job = _known_values(job)
+    found, seen = [], set()
+    for text, values in _numbers(letter, skip_dates=True):
+        if not text[0].isdigit() or values & in_profile or text in seen:
+            continue
+        seen.add(text)
+        found.append(f"{text} (only in the job posting)" if values & in_job else text)
     return found
 
 
