@@ -14,11 +14,10 @@ NOT_APPROVED_NOTE = (
 )
 
 LETTER_HEADING = re.compile(r"^(#{1,6})\s*cover letter", re.IGNORECASE | re.MULTILINE)
-# a heading that is about the questions ("## Top 10 interview questions"), not one
-# that only mentions them ("### How to prepare for interview questions on SQL")
-QUESTIONS_HEADING = re.compile(
-    r"^(#{1,6})[ \t]*(?:\S+[ \t]+){0,3}interview questions[ \t]*:?[ \t]*$", re.IGNORECASE | re.MULTILINE
-)
+# a heading that is about the questions ("## Top 10 interview questions",
+# "## Interview questions and answers"), not one that only mentions them after
+# four or more words ("### How to prepare for interview questions on SQL")
+QUESTIONS_HEADING = re.compile(r"^(#{1,6})[ \t]*(?:\S+[ \t]+){0,3}interview questions\b", re.IGNORECASE | re.MULTILINE)
 ANY_HEADING = re.compile(r"^(#{1,6})\s", re.MULTILINE)
 
 

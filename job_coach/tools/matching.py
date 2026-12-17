@@ -175,17 +175,28 @@ DEGREE_ENTRY = re.compile(
     r"\b(degree|bachelor'?s?|master'?s?|bsc|msc|bs|ms|ba|ma|beng|meng|bba|mba|phd|doctorate|doctor)\b"
 )
 IN_PROGRESS = re.compile(r"\b(ongoing|in progress|expected|current|currently|present)\b|-\s*$")
-# A part of a requirement with one of these names no subject, e.g. "or higher",
-# "a STEM field", "a related field"; if no subject is left, any degree will do.
-LOOSE_FIELDS = re.compile(
-    r"\b(related|similar|equivalent|relevant|higher|above|university|college|stem|technical|quantitative|any)\b"
-)
+# "or a related field": a part of a requirement that names no subject of its own.
+OTHER_FIELDS = re.compile(r"\b(related|similar|equivalent|relevant)\b")
+# Qualifiers that are not a subject ("University degree", "or higher", "a STEM field").
+# They are removed from a part, but the rest of the part is kept, so
+# "Degree in technical physics" still needs physics. If no subject is left,
+# any degree will do.
+QUALIFIERS = re.compile(r"\b(higher|above|university|college|stem|technical|quantitative|any)\b")
+# Words that mark the school in an education entry.
+SCHOOL = re.compile(r"\b(university|college|school|institute|academy|polytechnic|uas|yliopisto|korkeakoulu)\b")
 FILLER_WORDS = {"in", "a", "an", "of", "the", "s", "field", "fields", "area", "subject"}
 
 
+SUBJECT_ALIASES = {"cs": "computer science", "it": "information technology"}
+
+
 def _degree_text(text: str) -> str:
-    """Lower case, curly apostrophes made straight and dots dropped, so "M.Sc." reads as "msc"."""
-    return text.lower().replace("\u2019", "'").replace(".", "")
+    """Lower case, curly apostrophes made straight and dots dropped, so "M.Sc." reads as "msc".
+
+    Short subject names are written out, so "MSc in CS" meets "Degree in computer science".
+    """
+    text = text.lower().replace("\u2019", "'").replace(".", "")
+    return re.sub(r"\b(cs|it)\b", lambda m: SUBJECT_ALIASES[m.group(1)], text)
 
 
 def is_degree_requirement(skill: str) -> bool:
@@ -197,24 +208,26 @@ def _degree_fields(requirement: str) -> list[set[str]]:
     text = DEGREE_REQUIREMENT.sub(" ", _degree_text(requirement))
     fields = []
     for part in re.split(r",|\bor\b|\band\b|/", text):
-        if LOOSE_FIELDS.search(part):
+        if OTHER_FIELDS.search(part):
             continue
-        words = set(re.findall(r"[a-z]+", part)) - FILLER_WORDS
+        words = set(re.findall(r"[a-z]+", QUALIFIERS.sub(" ", part))) - FILLER_WORDS
         if words:
             fields.append(words)
     return fields
 
 
 def _degree_part(entry: str) -> str | None:
-    """The part of an education entry that names the degree, without the school or dates."""
+    """An education entry without the school name, or None if it names no degree.
+
+    The subject can come before or after the degree, in brackets or after a comma
+    ("MSc (Computer Science)", "Computer Science, BSc"), so every piece is kept
+    except the school, which could otherwise supply the subject
+    ("University of Technology").
+    """
     parts = re.split(r"[,;|\u00b7()]| - ", _degree_text(entry))
-    for i, part in enumerate(parts):
-        if DEGREE_ENTRY.search(part):
-            # "Computer Science, BSc, ...": the subject comes before the degree
-            if i > 0 and not re.search(r"[a-z]", DEGREE_ENTRY.sub(" ", part)):
-                return parts[i - 1] + " " + part
-            return part
-    return None
+    if not any(DEGREE_ENTRY.search(p) for p in parts):
+        return None
+    return " ".join(p for p in parts if DEGREE_ENTRY.search(p) or not SCHOOL.search(p))
 
 
 def _degree_match(requirement: str, education: list[str]) -> str | None:

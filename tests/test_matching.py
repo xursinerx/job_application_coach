@@ -197,3 +197,39 @@ def test_school_name_does_not_count_as_the_subject():
 def test_ms_office_is_a_skill_not_a_degree():
     assert not is_degree_requirement("MS Office")
     assert is_degree_requirement("BS/MS in CS") and is_degree_requirement("M.Sc. or PhD")
+
+
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "MSc (Computer Science), University of Oulu, 2019-2021",
+        "Master of Science (Computer Science), Aalto University, 2019-2021",
+        "Master of Science in Technology (Computer Science), Aalto, 2019-2021",
+        "MSc, Computer Science, Aalto University, 2019-2021",
+        "BSc - Computer Science, Metropolia, 2016-2019",
+    ],
+)
+def test_subject_after_the_degree_is_found(entry):
+    requirement = "Degree in computer science"
+    assert compute_skill_overlap([], [requirement], [], education=[entry])["matched_must_have"] == [requirement]
+
+
+@pytest.mark.parametrize(
+    "requirement, entry",
+    [
+        ("University degree in computer science", "BSc in Economics, Hanken, 2016-2019"),
+        ("Technical degree in engineering", "BA in History, 2016-2019"),
+        ("Higher degree in statistics", "MSc in Biology, 2016-2019"),
+        ("Degree in technical physics", "BSc in Economics, 2016-2019"),
+    ],
+)
+def test_qualifier_words_keep_the_subject(requirement, entry):
+    assert compute_skill_overlap([], [requirement], [], education=[entry])["missing_must_have"] == [requirement]
+
+
+def test_short_subject_names_are_written_out():
+    cs = compute_skill_overlap([], ["Degree in computer science"], [], education=["University of Oulu, MSc in CS, 2018-2020"])
+    assert cs["matched_must_have"] == ["Degree in computer science"]
+    it = compute_skill_overlap([], ["Degree in information technology"], [], education=["BSc in IT, Haaga-Helia, 2018-2021"])
+    assert it["matched_must_have"] == ["Degree in information technology"]
+

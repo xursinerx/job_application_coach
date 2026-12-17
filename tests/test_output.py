@@ -100,7 +100,18 @@ def test_other_headings_that_mention_interview_questions_are_kept():
     assert "Practise out loud." in report
 
 
-@pytest.mark.parametrize("heading", ["## Top 10 interview questions", "## Sample interview questions", "# Interview questions:"])
+@pytest.mark.parametrize(
+    "heading",
+    [
+        "## Top 10 interview questions",
+        "## Sample interview questions",
+        "# Interview questions:",
+        "## Interview questions and answers",
+        "## Interview questions (10)",
+        "## Likely interview questions for Aino",
+        "### Interview Questions & Answer Angles",
+    ],
+)
 def test_model_written_questions_sections_are_replaced(heading):
     content = f"## Match report\nFit 70\n\n{heading}\n1. **Model question?**\n"
     report = assemble_report(content, {"interview_questions": "1. **Why us?**"})
