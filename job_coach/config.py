@@ -24,6 +24,8 @@ MODEL = LiteLlm(
 
 SAMPLES_DIR = PROJECT_ROOT / "samples"
 OUTPUT_DIR = PROJECT_ROOT / "output"
+# files attached to a chat message in adk web; samples/private/ is git-ignored
+UPLOADS_DIR = SAMPLES_DIR / "private" / "uploads"
 
 MAX_CV_CHARS = 20_000
 MAX_POSTING_CHARS = 15_000

@@ -7,11 +7,13 @@ from google.adk.agents.readonly_context import ReadonlyContext
 
 from ..config import MODEL
 from ..tools.documents import read_cv
+from .attachments import use_saved_attachments
 from .output_cleanup import clean_cv_profile
 
 INSTRUCTION = """You parse CVs. The user's message names a CV and a job posting; handle only the CV.
 
 Get the CV: file path or name -> call read_cv once with it as the user wrote it; pasted CV text -> use it, no tool.
+An attached file appears as [Attached file <name>, saved at <path>]; if it is the CV, call read_cv with that path.
 
 Write values in English, job titles included (translate if needed, keep names of people, companies
 and schools as written). Use only facts from the CV; leave a field empty if the CV doesn't mention it.
@@ -43,5 +45,6 @@ def build_cv_parser() -> LlmAgent:
         instruction=instruction,
         tools=[read_cv],
         output_key="cv_profile",
+        before_model_callback=use_saved_attachments,
         after_agent_callback=clean_cv_profile,
     )
