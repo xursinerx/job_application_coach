@@ -126,6 +126,7 @@ Callbacks clean each agent's output (they strip code fences and check the JSON) 
 - The fit score starts from `compute_skill_overlap`, which reads the job's requirement lists and the CV's education from state, so the model cannot reword them. The model may move the score by at most 10 points with a reason, and a callback enforces that limit. Before this, the same CV and posting could get different scores, and the model once moved a score by 28 points.
 - Word count and stock phrases ("I am eager", "perfect match") are found by code and shown to the critic, because the model got both wrong. Before this, the critic rejected all three drafts in our first full runs; afterwards letters were approved in the first or second round.
 - Numbers in the draft that are not in the CV profile are listed for the critic, which treats each one as a problem unless the profile says the same thing in other words. Numbers are compared by value, so "1,200", "1 200" and "1200" match, as do "2M" and "2 million"; dates such as a date line are skipped, and a number that is only in the job posting is marked as such, because it is fine in a sentence about the job.
+- Checking letters by hand found an invented graduation year, a stronger verb than the CV used and a raised language level, so the writer and critic prompts also keep every fact exactly as strong as the CV states it.
 - Ending the loop goes through the `approve_letter` tool, so the critic's decision is visible in the trace.
 - Callbacks strip code fences and chatter from the model's JSON and fill in missing fields, which is cheaper and more reliable than asking the model again.
 
@@ -165,7 +166,7 @@ mock_state.json   # mock intake data used by job_coach_mock
 | Workflow agents | `intake_stage` (Parallel), `coaching_stage` (Sequential) | `letter_loop` (Loop), `writing_stage` (Parallel) |
 | Tools | `read_cv`, `read_job_posting_file`, `fetch_job_posting`, `save_report` | `compute_skill_overlap`, `approve_letter` |
 | Pipeline | Wiring `coach_pipeline` | |
-| Output checks | Cleanup for the CV profile, job requirements and interview questions; report assembly | Cleanup for the gap report and letter loop; the score limit; word count, stock-phrase and number checks; degree matching |
+| Output checks | Cleanup for the CV profile, job requirements and interview questions; report assembly | Cleanup for the gap report and letter loop; the score limit; word count, stock-phrase and number checks; keeping letter facts as strong as the CV; degree matching |
 | Test data | Sample CVs and postings | `mock_state.json`, mock pipeline |
 | Docs | README, architecture diagram | Design rationale |
 
