@@ -6,6 +6,8 @@ import re
 
 from google.adk.agents.callback_context import CallbackContext
 
+from ..config import MAX_SCORE_ADJUSTMENT, STOCK_PHRASES
+
 logger = logging.getLogger(__name__)
 
 FENCE = re.compile(r"^\s*```[a-zA-Z]*\s*\n?|\n?\s*```\s*$")
@@ -40,15 +42,25 @@ def to_score(value) -> int | None:
         return None
 
 
-def normalise_gap_report(raw: str) -> tuple[str, bool]:
-    """Returns the cleaned gap report and whether it was valid JSON."""
+def normalise_gap_report(raw: str, overlap: dict | None = None) -> tuple[str, bool]:
+    """Returns the cleaned gap report and whether it was valid JSON.
+
+    overlap is the compute_skill_overlap result, if the tool ran. Its base score
+    replaces the one the model copied, and the final score is kept within
+    MAX_SCORE_ADJUSTMENT points of it.
+    """
     report = extract_json_object(raw)
     if report is None:
         return strip_code_fences(raw), False
 
+    base = to_score((overlap or {}).get("base_fit_score"))
+    if base is not None:
+        report["base_fit_score"] = base
     score = to_score(report.get("fit_score"))
     if score is None:
         score = to_score(report.get("base_fit_score"))
+    if score is not None and base is not None:
+        score = max(base - MAX_SCORE_ADJUSTMENT, min(base + MAX_SCORE_ADJUSTMENT, score))
     report["fit_score"] = score if score is not None else 0
     for key in ("matched", "missing", "recommendations", "strengths"):
         if not isinstance(report.get(key), list):
@@ -58,7 +70,9 @@ def normalise_gap_report(raw: str) -> tuple[str, bool]:
 
 def clean_gap_report(callback_context: CallbackContext) -> None:
     state = callback_context.state
-    cleaned, valid = normalise_gap_report(str(state.get("gap_report") or ""))
+    overlap = state.get("skill_overlap")
+    overlap = overlap if isinstance(overlap, dict) and overlap.get("status") == "success" else None
+    cleaned, valid = normalise_gap_report(str(state.get("gap_report") or ""), overlap)
     if not valid:
         logger.warning("gap_analyst did not return valid JSON")
     state["gap_report"] = cleaned
@@ -118,10 +132,20 @@ def clean_interview_questions(callback_context: CallbackContext) -> None:
     state["interview_questions"] = strip_code_fences(str(state.get("interview_questions") or ""))
 
 
-def count_letter_words(callback_context: CallbackContext) -> None:
-    # the model is bad at counting words, so give the critic the real count
+def find_stock_phrases(letter: str) -> list[str]:
+    text = " ".join(letter.lower().replace("\u2019", "'").split())
+    # whole words only, so "Perfect Fitness" is not "perfect fit"
+    return [phrase for phrase in STOCK_PHRASES if re.search(rf"\b{re.escape(phrase)}\b", text)]
+
+
+def check_letter(callback_context: CallbackContext) -> None:
+    # the model is bad at counting words and misses some stock phrases,
+    # so the critic gets both from code
     state = callback_context.state
-    state["letter_word_count"] = len(str(state.get("cover_letter") or "").split())
+    letter = str(state.get("cover_letter") or "")
+    state["letter_word_count"] = len(letter.split())
+    found = find_stock_phrases(letter)
+    state["letter_stock_phrases"] = ", ".join(f'"{p}"' for p in found) if found else "none"
 
 
 def finalise_critic_feedback(callback_context: CallbackContext) -> None:

@@ -2,8 +2,10 @@
 
 from google.adk.agents import LlmAgent
 
-from ..config import LETTER_MAX_WORDS, LETTER_MIN_WORDS, MODEL
+from ..config import LETTER_MAX_WORDS, LETTER_MIN_WORDS, MODEL, STOCK_PHRASES
 from .output_cleanup import clean_cover_letter
+
+BANNED = ", ".join(f'"{p}"' for p in STOCK_PHRASES)
 
 INSTRUCTION = f"""You write tailored cover letters.
 
@@ -23,21 +25,26 @@ CRITIC NOTES ON THE PREVIOUS DRAFT (empty on the first pass):
 {{critic_feedback?}}
 
 If there are critic notes, revise the previous draft and fix every note.
+Do not bring back a phrase the critic quoted, or a close variant of it.
 Otherwise write a first draft.
 
 Rules:
-- {LETTER_MIN_WORDS}-{LETTER_MAX_WORDS} words, addressed to the hiring team at the job's company, for the job's title.
+- {LETTER_MIN_WORDS}-{LETTER_MAX_WORDS} words (aim for about {(LETTER_MIN_WORDS + LETTER_MAX_WORDS) // 2}), addressed to the hiring team at the job's company, for the job's title.
 - Open with why this role at this company, not a generic opener.
 - Back the 2-3 strongest matches with specific evidence from the CV
   (numbers, projects, tools). Use only facts that are in the profile.
+- Describe education exactly as the profile does: a degree that is still in
+  progress is "studying for" or "expected <year>", never finished.
 - Address at most one important gap honestly and briefly: name the related
   experience the candidate does have and that they are ready to learn it.
   Never claim a missing skill.
 - The gap report's recommendations are suggestions for the future, not
   things the candidate has done. Never present a course, certification,
   study plan or project as done or in progress unless the profile says so.
-- Professional, confident, plain language. No cliches such as
-  "I am writing to apply" or "team player".
+- Professional, confident, plain language. Never use these stock phrases,
+  in any letter case (code checks for them): {BANNED}.
+  Instead of a stock phrase, state the concrete fact: not "I am eager to
+  learn Kubernetes" but what the candidate has already done that is closest.
 - End with a short call to action and sign off with the candidate's name.
 
 Reply with the letter text only: no title, no notes, no word count, no code fences.
