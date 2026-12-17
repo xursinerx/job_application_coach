@@ -138,14 +138,21 @@ def find_stock_phrases(letter: str) -> list[str]:
     return [phrase for phrase in STOCK_PHRASES if re.search(rf"\b{re.escape(phrase)}\b", text)]
 
 
-# A number that does not touch a letter (so "F1", "S3" and "B2B" are names, not
-# numbers). The whole part may use a comma or a space as a thousands separator
+# A number that does not follow a letter (so "F1", "S3" and "B2B" are names, not
+# numbers). A unit may follow it ("10x", "5k", "100ms"), so those are still checked. The whole part may use a comma or a space as a thousands separator
 # ("1,200", "1 200", "2,000,000"); a comma or dot followed by other than three
 # digits is a decimal point ("0,87", "1.5").
 NUMBER = re.compile(
-    r"(?<![A-Za-z0-9.,])(\d{1,3}(?:[, ]\d{3})+(?![\d])|\d+)(?:[.,](\d+))?(?![A-Za-z0-9])"
+    r"(?<![A-Za-z0-9.,])(\d{1,3}(?:[, ]\d{3})+(?![\d])|\d+)(?:[.,](\d+))?(?!\d)"
 )
-MULTIPLIERS = {"thousand": 1_000, "million": 1_000_000, "billion": 1_000_000_000}
+MULTIPLIERS = {
+    "k": 1_000,
+    "m": 1_000_000,
+    "bn": 1_000_000_000,
+    "thousand": 1_000,
+    "million": 1_000_000,
+    "billion": 1_000_000_000,
+}
 NUMBER_WORDS = {
     word: value
     for value, word in enumerate(
@@ -158,10 +165,12 @@ MONTHS = (
     "january|february|march|april|may|june|july|august|september|october|november|december"
     "|jan|feb|mar|apr|jun|jul|aug|sep|sept|oct|nov|dec"
 )
-# dates such as 17.12.2026, 17/12/2026, 2026-12-17, 17 December 2026, December 17, 2026
+# dates such as 17.12.2026, 17/12/2026, 2026-12-17, 17 December 2026, 17th December 2026,
+# December 17, 2026 and December 2026
 DATE = re.compile(
     rf"\b\d{{1,2}}[./]\d{{1,2}}[./]\d{{2,4}}\b|\b\d{{4}}-\d{{1,2}}-\d{{1,2}}\b"
-    rf"|\b\d{{1,2}}\.?\s+(?:{MONTHS})\.?\s+\d{{4}}\b|\b(?:{MONTHS})\.?\s+\d{{1,2}},?\s+\d{{4}}\b",
+    rf"|\b\d{{1,2}}(?:st|nd|rd|th)?\.?\s+(?:{MONTHS})\.?\s+\d{{4}}\b"
+    rf"|\b(?:{MONTHS})\.?\s+\d{{1,2}},?\s+\d{{4}}\b|\b(?:{MONTHS})\.?\s+\d{{4}}\b",
     re.IGNORECASE,
 )
 

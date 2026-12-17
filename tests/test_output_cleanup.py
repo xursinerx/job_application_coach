@@ -114,10 +114,28 @@ def test_numbers_not_in_the_profile_are_found():
         ("F1 score, S3 buckets and B2B sales", "none"),
         ("Helsinki, 17.12.2026", "none"),
         ("Helsinki, 17 December 2026", "none"),
+        ("Espoo, 17th December 2026", "none"),
+        ("Espoo, December 2026", "none"),
+        ("2 million readings", "Loads 2M readings a day"),
+        ("5k users", "5,000 users"),
     ],
 )
 def test_same_number_written_differently_is_not_flagged(letter, profile):
     assert find_unsupported_numbers(letter, profile) == []
+
+
+@pytest.mark.parametrize(
+    "letter, profile, flagged",
+    [
+        ("I made the pipeline 10x faster.", "Made the pipeline faster", ["10"]),
+        ("Served 5k users.", "Served users", ["5"]),
+        ("Cut latency to 100ms.", "Cut latency", ["100"]),
+        ("Loaded 2M readings a day.", "Loaded readings", ["2"]),
+        ("a 3.9x speed-up", "a 3.2x speed-up", ["3.9"]),
+    ],
+)
+def test_numbers_with_a_unit_are_still_checked(letter, profile, flagged):
+    assert find_unsupported_numbers(letter, profile) == flagged
 
 
 def test_invented_number_is_flagged_even_when_close_to_a_real_one():
