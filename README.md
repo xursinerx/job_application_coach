@@ -80,7 +80,7 @@ flowchart TD
 2. **Coaching (sequential).** If either input could not be read, the user gets one clear message and nothing else runs. Otherwise:
    - `gap_analyst` calls `compute_skill_overlap`, a plain Python skill match that gives the fit score a fixed base. The model may move it by at most 10 points and must say why.
    - `writing_stage` runs two things at once: the cover letter loop, and `interview_prep`, which writes the questions from the gap report.
-   - In the loop, `letter_writer` drafts the letter and `letter_critic` reviews it. The critic ends the loop by calling `approve_letter`, which sets ADK's `escalate` flag; otherwise it sends notes back for another draft. Before the critic runs, code counts the words and finds stock phrases in the draft and gives both to the critic, because the model is unreliable at either.
+   - In the loop, `letter_writer` drafts the letter and `letter_critic` reviews it. The critic ends the loop by calling `approve_letter`, which sets ADK's `escalate` flag; otherwise it sends notes back for another draft. Before the critic runs, code counts the words, finds stock phrases and lists numbers that are not in the CV profile, and gives all three to the critic, because the model is unreliable at each.
    - `report_writer` writes the summary and match report and saves everything with `save_report`. The letter and questions are taken straight from state, so the model cannot shorten or reword them. If the letter was never approved, the report says so and includes the critic's last notes.
 
 Agents pass data only through session state: each `LlmAgent` writes one key with `output_key`, and later agents read it with `{key}` placeholders.
@@ -96,7 +96,7 @@ Agents pass data only through session state: each `LlmAgent` writes one key with
 | `interview_questions` | `interview_prep` | `save_report` |
 | `report_path` | `save_report` | the user |
 
-Code also writes a few helper keys: `skill_overlap` (the tool's result, used to check the score the model reports) and `letter_word_count` and `letter_stock_phrases` (counted before each critic turn and shown to the critic).
+Code also writes a few helper keys: `skill_overlap` (the tool's result, used to check the score the model reports) and `letter_word_count`, `letter_stock_phrases` and `letter_unsupported_numbers` (worked out before each critic turn and shown to the critic).
 
 Callbacks clean each agent's output (they strip code fences and check the JSON) and clear the previous run's state, because `adk web` reuses the session.
 
@@ -125,6 +125,7 @@ Callbacks clean each agent's output (they strip code fences and check the JSON) 
 
 - The fit score starts from `compute_skill_overlap`, which reads the job's requirement lists and the CV's education from state, so the model cannot reword them. The model may move the score by at most 10 points with a reason, and a callback enforces that limit. Before this, the same CV and posting could get different scores, and the model once moved a score by 28 points.
 - Word count and stock phrases ("I am eager", "perfect match") are found by code and shown to the critic, because the model got both wrong. Before this, the critic rejected all three drafts in our first full runs; afterwards letters were approved in the first or second round.
+- Numbers in the draft that are not in the CV profile are listed for the critic, which treats each one as a problem unless the profile says the same thing in other words. Numbers are compared by value, so "1,200", "1 200" and "1200" match, as do "2M" and "2 million"; dates such as a date line are skipped, and a number that is only in the job posting is marked as such, because it is fine in a sentence about the job.
 - Ending the loop goes through the `approve_letter` tool, so the critic's decision is visible in the trace.
 - Callbacks strip code fences and chatter from the model's JSON and fill in missing fields, which is cheaper and more reliable than asking the model again.
 
@@ -164,7 +165,7 @@ mock_state.json   # mock intake data used by job_coach_mock
 | Workflow agents | `intake_stage` (Parallel), `coaching_stage` (Sequential) | `letter_loop` (Loop), `writing_stage` (Parallel) |
 | Tools | `read_cv`, `read_job_posting_file`, `fetch_job_posting`, `save_report` | `compute_skill_overlap`, `approve_letter` |
 | Pipeline | Wiring `coach_pipeline` | |
-| Output checks | Cleanup for the CV profile, job requirements and interview questions; report assembly | Cleanup for the gap report and letter loop; the score limit; word count and stock-phrase checks; degree matching |
+| Output checks | Cleanup for the CV profile, job requirements and interview questions; report assembly | Cleanup for the gap report and letter loop; the score limit; word count, stock-phrase and number checks; degree matching |
 | Test data | Sample CVs and postings | `mock_state.json`, mock pipeline |
 | Docs | README, architecture diagram | Design rationale |
 
