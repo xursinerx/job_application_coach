@@ -33,8 +33,12 @@ Rules:
 - Open with why this role at this company, not a generic opener.
 - Back the 2-3 strongest matches with specific evidence from the CV
   (numbers, projects, tools). Use only facts that are in the profile.
-- Describe education exactly as the profile does: a degree that is still in
-  progress is "studying for" or "expected <year>", never finished.
+- Keep every fact exactly as strong as the profile states it:
+  - the same verb for what the candidate did ("wrote SQL queries on" is not
+    "managed", "built" is not "led");
+  - the same language level ("good" Swedish is not "fluent");
+  - education as written: a degree still in progress is "currently studying
+    for", never finished, and gets an expected year only if the profile gives one.
 - Address at most one important gap honestly and briefly: name the related
   experience the candidate does have and that they are ready to learn it.
   Never claim a missing skill.

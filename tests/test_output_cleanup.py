@@ -4,6 +4,7 @@ from types import SimpleNamespace
 
 from job_coach.agents.output_cleanup import (
     check_letter,
+    find_unsupported_numbers,
     extract_json_object,
     finalise_critic_feedback,
     normalise_gap_report,
@@ -80,3 +81,16 @@ def test_stock_phrases_only_match_whole_words():
     state = {"cover_letter": letter}
     check_letter(SimpleNamespace(state=state))
     assert state["letter_stock_phrases"] == "none"
+
+
+def test_numbers_not_in_the_profile_or_job_are_found():
+    profile = '{"highlights": ["Cut a report job from 40 to 6 minutes", "85% coverage", "F1 0.87"]}'
+    job = '{"title": "Engineer", "location": "Helsinki, 2 days a week in office"}'
+    letter = "I cut a job from 40 to 6 minutes, reached 85% coverage, F1 0.87, and led 12 people for 2 days."
+    assert find_unsupported_numbers(letter, profile, job) == ["12"]
+    state = {"cover_letter": letter, "cv_profile": profile, "job_requirements": job}
+    check_letter(SimpleNamespace(state=state))
+    assert state["letter_unsupported_numbers"] == "12"
+    state = {"cover_letter": "Dear team, I wrote SQL.", "cv_profile": profile, "job_requirements": job}
+    check_letter(SimpleNamespace(state=state))
+    assert state["letter_unsupported_numbers"] == "none"

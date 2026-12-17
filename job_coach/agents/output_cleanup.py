@@ -138,14 +138,36 @@ def find_stock_phrases(letter: str) -> list[str]:
     return [phrase for phrase in STOCK_PHRASES if re.search(rf"\b{re.escape(phrase)}\b", text)]
 
 
+NUMBER = re.compile(r"\d+(?:[.,]\d+)?")
+
+
+def _numbers(text: str) -> set[str]:
+    return {n.replace(",", ".") for n in NUMBER.findall(text)}
+
+
+def find_unsupported_numbers(letter: str, *sources: str) -> list[str]:
+    """Numbers in the letter that appear in none of the sources (profile, job)."""
+    known = set().union(*(_numbers(s) for s in sources))
+    found = []
+    for match in NUMBER.findall(letter):
+        number = match.replace(",", ".")
+        if number not in known and number not in found:
+            found.append(number)
+    return found
+
+
 def check_letter(callback_context: CallbackContext) -> None:
-    # the model is bad at counting words and misses some stock phrases,
-    # so the critic gets both from code
+    # the model is bad at counting words, misses some stock phrases and
+    # sometimes changes numbers, so the critic gets all three from code
     state = callback_context.state
     letter = str(state.get("cover_letter") or "")
     state["letter_word_count"] = len(letter.split())
     found = find_stock_phrases(letter)
     state["letter_stock_phrases"] = ", ".join(f'"{p}"' for p in found) if found else "none"
+    numbers = find_unsupported_numbers(
+        letter, str(state.get("cv_profile") or ""), str(state.get("job_requirements") or "")
+    )
+    state["letter_unsupported_numbers"] = ", ".join(numbers) if numbers else "none"
 
 
 def finalise_critic_feedback(callback_context: CallbackContext) -> None:
