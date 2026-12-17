@@ -95,6 +95,14 @@ def test_sections_the_model_wrote_are_replaced_by_state():
 
 
 def test_other_headings_that_mention_interview_questions_are_kept():
-    content = "## Match report\n### Prepare for these interview questions\nPractise out loud.\n"
+    content = "## Match report\n### How to prepare for interview questions on SQL\nPractise out loud.\n"
     report = assemble_report(content, {})
     assert "Practise out loud." in report
+
+
+@pytest.mark.parametrize("heading", ["## Top 10 interview questions", "## Sample interview questions", "# Interview questions:"])
+def test_model_written_questions_sections_are_replaced(heading):
+    content = f"## Match report\nFit 70\n\n{heading}\n1. **Model question?**\n"
+    report = assemble_report(content, {"interview_questions": "1. **Why us?**"})
+    assert "Model question?" not in report
+    assert report.count("Why us?") == 1 and "Fit 70" in report

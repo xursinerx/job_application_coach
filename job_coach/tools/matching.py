@@ -163,30 +163,58 @@ def _split(cv_skills: list[str], implied: list[str], job_skills: list[str]) -> t
     return matched, missing
 
 
-# a bare "master" is left out so "Scrum Master" is not read as a degree
-DEGREE_WORDS = re.compile(
-    r"\b(degree|bachelor'?s?|master'?s|master of|bsc|msc|bba|mba|phd|doctorate|(ba|ma)(?=\s+(in|degree)\b))\b",
-    re.IGNORECASE,
+# Degree words in a job requirement. A bare "master" is left out so "Scrum Master"
+# is not read as a degree, and BS/MS/BA/MA need "in", "degree", "or" or "/" after
+# them so "MS Office" is not either.
+DEGREE_REQUIREMENT = re.compile(
+    r"\b(degree|bachelor'?s?|master'?s|master of|bsc|msc|beng|meng|bba|mba|phd|doctorate"
+    r"|(bs|ms|ba|ma)(?=\s*(/|\bin\b|\bdegree\b|\bor\b)))\b"
 )
-IN_PROGRESS = re.compile(r"\b(ongoing|in progress|expected|current|currently|present)\b|-\s*$", re.IGNORECASE)
-LOOSE_FIELDS = re.compile(r"\b(related|similar|equivalent|relevant)\b", re.IGNORECASE)
+# Degree words in an education entry, where short forms are safe.
+DEGREE_ENTRY = re.compile(
+    r"\b(degree|bachelor'?s?|master'?s?|bsc|msc|bs|ms|ba|ma|beng|meng|bba|mba|phd|doctorate|doctor)\b"
+)
+IN_PROGRESS = re.compile(r"\b(ongoing|in progress|expected|current|currently|present)\b|-\s*$")
+# A part of a requirement with one of these names no subject, e.g. "or higher",
+# "a STEM field", "a related field"; if no subject is left, any degree will do.
+LOOSE_FIELDS = re.compile(
+    r"\b(related|similar|equivalent|relevant|higher|above|university|college|stem|technical|quantitative|any)\b"
+)
+FILLER_WORDS = {"in", "a", "an", "of", "the", "s", "field", "fields", "area", "subject"}
+
+
+def _degree_text(text: str) -> str:
+    """Lower case, curly apostrophes made straight and dots dropped, so "M.Sc." reads as "msc"."""
+    return text.lower().replace("\u2019", "'").replace(".", "")
 
 
 def is_degree_requirement(skill: str) -> bool:
-    return bool(DEGREE_WORDS.search(skill))
+    return bool(DEGREE_REQUIREMENT.search(_degree_text(skill)))
 
 
 def _degree_fields(requirement: str) -> list[set[str]]:
-    """The fields a degree requirement names, e.g. "computer science" and "data science"."""
-    text = DEGREE_WORDS.sub(" ", requirement.lower())
+    """The subjects a degree requirement names, e.g. "computer science" and "data science"."""
+    text = DEGREE_REQUIREMENT.sub(" ", _degree_text(requirement))
     fields = []
     for part in re.split(r",|\bor\b|\band\b|/", text):
         if LOOSE_FIELDS.search(part):
             continue
-        words = {w for w in re.findall(r"[a-z]+", part)} - {"in", "a", "an", "of", "the", "s", "field", "fields"}
+        words = set(re.findall(r"[a-z]+", part)) - FILLER_WORDS
         if words:
             fields.append(words)
     return fields
+
+
+def _degree_part(entry: str) -> str | None:
+    """The part of an education entry that names the degree, without the school or dates."""
+    parts = re.split(r"[,;|\u00b7()]| - ", _degree_text(entry))
+    for i, part in enumerate(parts):
+        if DEGREE_ENTRY.search(part):
+            # "Computer Science, BSc, ...": the subject comes before the degree
+            if i > 0 and not re.search(r"[a-z]", DEGREE_ENTRY.sub(" ", part)):
+                return parts[i - 1] + " " + part
+            return part
+    return None
 
 
 def _degree_match(requirement: str, education: list[str]) -> str | None:
@@ -194,12 +222,13 @@ def _degree_match(requirement: str, education: list[str]) -> str | None:
     fields = _degree_fields(requirement)
     found = None
     for entry in education:
-        if not DEGREE_WORDS.search(entry):
+        degree = _degree_part(entry)
+        if degree is None:
             continue
-        words = set(re.findall(r"[a-z]+", entry.lower()))
+        words = set(re.findall(r"[a-z]+", degree))
         if fields and not any(field <= words for field in fields):
             continue
-        if not IN_PROGRESS.search(entry):
+        if not IN_PROGRESS.search(_degree_text(entry)):
             return "completed"
         found = "in_progress"
     return found

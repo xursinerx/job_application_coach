@@ -168,3 +168,32 @@ def test_only_real_degree_requirements_are_read_as_degrees():
         assert is_degree_requirement(skill), skill
     for skill in ["Scrum Master", "Master data management", "BA", "Python"]:
         assert not is_degree_requirement(skill), skill
+
+
+@pytest.mark.parametrize(
+    "requirement, entry",
+    [
+        ("Degree in computer science", "M.Sc. in Computer Science, Aalto University, 2020-2022"),
+        ("Degree in computer science", "B.S. Computer Science, MIT, 2016-2020"),
+        ("Degree in computer science", "MEng Computer Science, Imperial College, 2015-2019"),
+        ("Degree in computer science", "Master\u2019s in Computer Science, University of Oulu, 2019-2021"),
+        ("Degree in computer science", "Computer Science, BSc, University of Oulu, 2018-2021"),
+        ("Bachelor's degree or higher", "MSc in Computer Science, 2019-2021"),
+        ("University degree", "BSc, Metropolia UAS, 2018-2021"),
+        ("Degree in a STEM field", "BSc in Physics, University of Helsinki, 2018-2021"),
+        ("BS/MS in Computer Science", "B.S. Computer Science, MIT, 2016-2020"),
+    ],
+)
+def test_common_ways_of_writing_a_degree(requirement, entry):
+    assert compute_skill_overlap([], [requirement], [], education=[entry])["matched_must_have"] == [requirement]
+
+
+def test_school_name_does_not_count_as_the_subject():
+    entry = "BSc in Economics, Lappeenranta University of Technology, 2018-2021"
+    result = compute_skill_overlap([], ["Degree in technology"], [], education=[entry])
+    assert result["missing_must_have"] == ["Degree in technology"]
+
+
+def test_ms_office_is_a_skill_not_a_degree():
+    assert not is_degree_requirement("MS Office")
+    assert is_degree_requirement("BS/MS in CS") and is_degree_requirement("M.Sc. or PhD")

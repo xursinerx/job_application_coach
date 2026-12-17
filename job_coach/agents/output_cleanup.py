@@ -134,7 +134,8 @@ def clean_interview_questions(callback_context: CallbackContext) -> None:
 
 def find_stock_phrases(letter: str) -> list[str]:
     text = " ".join(letter.lower().replace("\u2019", "'").split())
-    return [phrase for phrase in STOCK_PHRASES if phrase in text]
+    # whole words only, so "Perfect Fitness" is not "perfect fit"
+    return [phrase for phrase in STOCK_PHRASES if re.search(rf"\b{re.escape(phrase)}\b", text)]
 
 
 def check_letter(callback_context: CallbackContext) -> None:

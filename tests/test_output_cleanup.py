@@ -73,3 +73,10 @@ def test_check_letter_finds_stock_phrases():
     state = {"cover_letter": "Dear team, I built a forecasting model."}
     check_letter(SimpleNamespace(state=state))
     assert state["letter_stock_phrases"] == "none"
+
+
+def test_stock_phrases_only_match_whole_words():
+    letter = "I built the Perfect Fitness tracker app. Teams thrive internationally here. It was a meager total."
+    state = {"cover_letter": letter}
+    check_letter(SimpleNamespace(state=state))
+    assert state["letter_stock_phrases"] == "none"
