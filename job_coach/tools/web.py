@@ -11,6 +11,7 @@ from ..config import HTTP_TIMEOUT_SECONDS, MAX_POSTING_CHARS
 USER_AGENT = "Mozilla/5.0 (compatible; JobApplicationCoach/0.1; student project)"
 NOISE_TAGS = ["script", "style", "noscript", "nav", "header", "footer", "aside", "form", "svg"]
 MIN_USEFUL_CHARS = 200
+PASTE_HINT = "You can paste the posting text into the chat instead."
 
 
 def _page_text(html: str) -> tuple[str, str]:
@@ -49,18 +50,17 @@ def fetch_job_posting(url: str) -> dict:
     except requests.RequestException as exc:
         return {
             "status": "error",
-            "error_message": f"Could not download the posting ({exc}). Ask the user to paste the posting text instead.",
+            "error_message": f"Could not download the posting ({exc}). {PASTE_HINT}",
         }
 
     if "html" not in response.headers.get("Content-Type", "html").lower():
-        return {"status": "error", "error_message": "The URL is not a web page. Ask the user to paste the posting text."}
+        return {"status": "error", "error_message": f"The URL is not a web page. {PASTE_HINT}"}
 
     title, text = _page_text(response.text)
     if len(text) < MIN_USEFUL_CHARS:
         return {
             "status": "error",
-            "error_message": "The page had almost no readable text (it may need a login or JavaScript). "
-            "Ask the user to paste the posting text instead.",
+            "error_message": f"The page had almost no readable text (it may need a login or JavaScript). {PASTE_HINT}",
         }
 
     truncated = len(text) > MAX_POSTING_CHARS
