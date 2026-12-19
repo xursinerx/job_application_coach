@@ -32,7 +32,7 @@ adk run job_coach   # terminal chat
 
 Example message: `Analyse my CV cv_aino_virtanen.pdf against posting_ml_engineer.txt`
 
-The CV can be PDF, DOCX, TXT or Markdown. File names are looked up in `samples/`; any other path also works. The posting can be a file, a URL or text pasted into the message. A full run takes a few minutes and ends with the path of the saved report.
+The CV can be PDF, DOCX, TXT or Markdown. File names are looked up in `samples/`; any other path also works. In `adk web` you can also attach the CV or posting file to the message: it is saved in `samples/private/uploads/` (git-ignored) and read from there. The posting can be a file, a URL or text pasted into the message. A full run takes a few minutes and ends with the path of the saved report.
 
 Samples (all fictional):
 

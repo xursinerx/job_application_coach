@@ -60,14 +60,19 @@ class ScriptedLlm(BaseLlm):
     question_replies: list = []
     instructions_seen: dict = {}
     save_results: list = []
+    inline_seen: list = []
+    cv_requests: list = []
 
     async def generate_content_async(
         self, llm_request: LlmRequest, stream: bool = False
     ) -> AsyncGenerator[LlmResponse, None]:
         system = str(llm_request.config.system_instruction or "")
+        for content in llm_request.contents or []:
+            self.inline_seen += [p.inline_data.display_name for p in content.parts or [] if p.inline_data]
         result = _tool_result(llm_request)
 
         if "You parse CVs" in system:
+            self.cv_requests.append(" ".join(p.text or "" for c in llm_request.contents for p in c.parts or []))
             yield _call("read_cv", {"file_path": self.cv_path}) if result is None else _text(
                 PROFILE if result["status"] == "success" else '{"error": "%s"}' % result["error_message"]
             )
@@ -123,7 +128,7 @@ def cv_file(tmp_path):
     return str(path)
 
 
-def _run(fake: ScriptedLlm, runs: int = 1) -> dict:
+def _run(fake: ScriptedLlm, runs: int = 1, attachment: types.Part | None = None) -> dict:
     for module in FAKE_MODEL_MODULES:
         module.MODEL = fake
     root = build_coach_pipeline()
@@ -133,7 +138,9 @@ def _run(fake: ScriptedLlm, runs: int = 1) -> dict:
         session = await runner.session_service.create_session(app_name="test", user_id="u")
         authors, texts = [], []
         for _ in range(runs):
-            msg = types.Content(role="user", parts=[types.Part(text=f"CV: {fake.cv_path}, job: posting_ml_engineer.txt")])
+            text = "Here is my CV, job: posting_ml_engineer.txt" if attachment else f"CV: {fake.cv_path}, job: posting_ml_engineer.txt"
+            parts = [types.Part(text=text)] + ([attachment] if attachment else [])
+            msg = types.Content(role="user", parts=parts)
             async for event in runner.run_async(user_id="u", session_id=session.id, new_message=msg):
                 authors.append(event.author)
                 for part in event.content.parts if event.content and event.content.parts else []:
@@ -153,6 +160,8 @@ def make_fake(cv_path: str, approve: bool = True, report_texts=None, question_re
         question_replies=list(question_replies or []),
         instructions_seen={},
         save_results=[],
+        inline_seen=[],
+        cv_requests=[],
     )
 
 
@@ -233,3 +242,22 @@ def test_empty_reply_on_second_run_does_not_save_old_match_report(cv_file, outpu
 def test_null_name_and_title_are_left_out_of_file_name():
     state = {"cv_profile": '{"name": null}', "job_requirements": '{"title": null}'}
     assert report_writer._fallback_filename(state) == "_"
+
+
+def test_attached_cv_is_saved_and_read_from_its_path(tmp_path, monkeypatch, output_dir):
+    """In adk web the CV can be attached; no model call may get the file itself (Lehmus has no /files)."""
+    from job_coach.agents import attachments
+
+    uploads = tmp_path / "uploads"
+    monkeypatch.setattr(attachments, "UPLOADS_DIR", uploads)
+    pdf = Path(__file__).resolve().parent.parent / "samples" / "cv_aino_virtanen.pdf"
+    blob = types.Blob(mime_type="application/pdf", data=pdf.read_bytes(), display_name="cv_aino_virtanen.pdf")
+    saved = attachments.save_attachment(blob)
+
+    fake = make_fake(str(saved))
+    state = _run(fake, attachment=types.Part(inline_data=blob))["state"]
+
+    assert fake.inline_seen == []
+    assert f"saved at {saved}" in fake.cv_requests[0]
+    assert Path(state["report_path"]).exists()
+
