@@ -43,6 +43,10 @@ Samples (all fictional):
 
 Real CVs go in `samples/private/`, which git ignores.
 
+### Note on `adk web`
+
+The chat shows every agent's working steps. `adk web` is ADK's developer UI: each agent's output appears as its own message, including the JSON from `cv_parser`, `job_analyzer` and `gap_analyst`, each letter draft and the critic's notes. This is useful for following the pipeline, but it is not meant as the end-user view. The readable result is the saved report in `output/`, whose path is the last message.
+
 ## Architecture
 
 The root agent is a `SequentialAgent` and the pipeline uses all three ADK workflow patterns: sequential, parallel and loop.
@@ -132,7 +136,7 @@ Callbacks clean each agent's output (they strip code fences and check the JSON) 
 
 **Why the classic workflow agents.** ADK 2.16 marks `SequentialAgent`, `ParallelAgent` and `LoopAgent` as deprecated in favour of `Workflow`. We kept them because they map directly onto the sequential, parallel and loop patterns and still work fully in the pinned version.
 
-**Known limitations.** Skill matching is word-based with aliases, so synonyms outside the alias list are left to the model's 10-point adjustment. The critic uses the same model as the writer, so it can miss the same small factual slips; checking letters by hand is still worth doing.
+**Known limitations.** Skill matching is word-based with aliases, so synonyms outside the alias list are left to the model's 10-point adjustment. The critic uses the same model as the writer, so it can miss the same small factual slips; checking letters by hand is still worth doing. There is no end-user interface: `adk web` and `adk run` show the agents' intermediate output (see the note under Run).
 
 ## Test
 
